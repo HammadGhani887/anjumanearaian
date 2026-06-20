@@ -16,7 +16,7 @@ The platform will follow a standard **Client-Server Architecture** (Single Page 
 *   **Database:** MySQL relational database for structured data storage (Members, News, Events, Businesses, etc.).
 *   **File Storage:** Local server file system (or object storage) for uploaded images and PDFs.
 
-----
+---
 
 ## 2. Technology Stack
 
