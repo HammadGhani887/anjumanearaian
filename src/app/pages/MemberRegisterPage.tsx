@@ -4,6 +4,8 @@ import { PageHeader } from "../components/PageHeader";
 import { CheckCircle, Upload, User, Phone, MapPin, BookOpen, FileText, Users } from "lucide-react";
 import { getMembers, saveMembers, generateMemberNo, provinces, bloodGroups, educationLevels, occupations, relationships, blankFamily } from "../lib/memberStore";
 import type { Member, MembershipType, FamilyInfo } from "../lib/memberStore";
+import { getSiteSettings } from "../lib/settingsStore";
+import { MultiImageUpload } from "../components/ui/MultiImageUpload";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -14,7 +16,7 @@ const inputStyle: React.CSSProperties = {
 };
 const labelStyle: React.CSSProperties = { display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 };
 
-const steps = ["Personal Info", "Contact & Location", "Education & Work", "Membership", "Family Info", "Documents"];
+const steps = ["Personal Info", "Contact and Location", "Education and Work", "Membership", "Family Info", "Documents"];
 
 function StepIndicator({ current }: { current: number }) {
   return (
@@ -63,6 +65,7 @@ export function MemberRegisterPage() {
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const settings = getSiteSettings();
 
   const [form, setForm] = useState({
     fullName: "", fatherName: "", cnic: "", dob: "", gender: "Male", bloodGroup: "O+",
@@ -70,7 +73,7 @@ export function MemberRegisterPage() {
     occupation: "Agriculture", education: "Bachelor's",
     membershipType: "ordinary" as MembershipType,
     password: "", confirmPassword: "",
-    photoUrl: "", cnicFrontUrl: "", cnicBackUrl: "",
+    photoUrl: "", cnicFrontUrl: "", cnicBackUrl: "", paymentProofUrl: "",
     additionalPhotos: [] as string[]
   });
 
@@ -136,8 +139,9 @@ export function MemberRegisterPage() {
       family,
       familyInfoPublic: false,
       status: "pending", visibility: "private",
-      photoUrl: form.photoUrl, cnicFrontUrl: form.cnicFrontUrl, cnicBackUrl: form.cnicBackUrl,
+      photoUrl: form.photoUrl, cnicFrontUrl: form.cnicFrontUrl, cnicBackUrl: form.cnicBackUrl, paymentProofUrl: form.paymentProofUrl,
       additionalPhotos: form.additionalPhotos,
+      isFeatured: false,
       createdAt: now, updatedAt: now,
       approvedAt: "", rejectionReason: "", adminNote: "",
     };
@@ -181,6 +185,20 @@ export function MemberRegisterPage() {
             <div>
               <SectionHead icon={User} title="Personal Information" />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="form-grid">
+                <div style={{ gridColumn: "span 2", display: "flex", flexDirection: "column", alignItems: "center", marginBottom: 16 }}>
+                  <div style={{ width: 100, height: 100, borderRadius: "50%", backgroundColor: "#f5f5f5", border: `2px dashed ${GOLD}`, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 12 }}>
+                    {form.photoUrl ? (
+                      <img src={form.photoUrl} alt="Profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    ) : (
+                      <User size={32} color="#aaa" />
+                    )}
+                  </div>
+                  <label style={{ backgroundColor: "#f0f7f3", color: GREEN, padding: "8px 16px", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", border: `1px solid rgba(26,77,46,0.15)` }}>
+                    Upload Profile Photo
+                    <input type="file" accept="image/*" onChange={handleFile("photoUrl")} style={{ display: "none" }} />
+                  </label>
+                  {errors.photoUrl && <p style={{ color: "#ef4444", fontSize: 12, marginTop: 4 }}>{errors.photoUrl}</p>}
+                </div>
                 <Field label="Full Name *" error={errors.fullName}><input style={inputStyle} value={form.fullName} onChange={(e) => set("fullName", e.target.value)} placeholder="e.g. Ch. Muhammad Ali" /></Field>
                 <Field label="Father's Name *" error={errors.fatherName}><input style={inputStyle} value={form.fatherName} onChange={(e) => set("fatherName", e.target.value)} placeholder="e.g. Ch. Abdul Rahman" /></Field>
                 <Field label="CNIC Number *" error={errors.cnic}><input style={inputStyle} value={form.cnic} onChange={(e) => set("cnic", e.target.value)} placeholder="35201-1234567-1" maxLength={15} /></Field>
@@ -194,7 +212,7 @@ export function MemberRegisterPage() {
           {/* Step 1 — Contact */}
           {step === 1 && (
             <div>
-              <SectionHead icon={Phone} title="Contact & Location" />
+              <SectionHead icon={Phone} title="Contact and Location" />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="form-grid">
                 <Field label="Email Address *" error={errors.email}><input type="email" style={inputStyle} value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" /></Field>
                 <Field label="Phone Number *" error={errors.phone}><input type="tel" style={inputStyle} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+92 300 000 0000" /></Field>
@@ -212,7 +230,7 @@ export function MemberRegisterPage() {
           {/* Step 2 — Education */}
           {step === 2 && (
             <div>
-              <SectionHead icon={BookOpen} title="Education & Occupation" />
+              <SectionHead icon={BookOpen} title="Education and Occupation" />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="form-grid">
                 <Field label="Highest Education"><select style={inputStyle} value={form.education} onChange={(e) => set("education", e.target.value)}>{educationLevels.map((e) => <option key={e}>{e}</option>)}</select></Field>
                 <Field label="Occupation"><select style={inputStyle} value={form.occupation} onChange={(e) => set("occupation", e.target.value)}>{occupations.map((o) => <option key={o}>{o}</option>)}</select></Field>
@@ -223,19 +241,34 @@ export function MemberRegisterPage() {
           {/* Step 3 — Membership */}
           {step === 3 && (
             <div>
-              <SectionHead icon={FileText} title="Membership Type & Account" />
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 16, marginBottom: 28 }} className="mem-grid">
-                {([["ordinary", "Ordinary Member", "Rs. 500 / year", "Voting rights, welfare access, newsletter"], ["life", "Life Member", "Rs. 5,000 once", "All ordinary benefits + scholarship priority + annual convention"], ["patron", "Patron Member", "Rs. 25,000 once", "All life benefits + advisory seat + VIP access"]] as const).map(([type, name, fee, desc]) => (
-                  <div key={type} onClick={() => set("membershipType", type)} style={{ border: `2px solid ${form.membershipType === type ? GOLD : "#e5e7eb"}`, borderRadius: 10, padding: "16px 14px", cursor: "pointer", backgroundColor: form.membershipType === type ? "#fff9ef" : "white" }}>
+              <SectionHead icon={FileText} title="Membership Type and Account" />
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2,1fr)", gap: 16, marginBottom: 28 }} className="mem-grid">
+                {(settings.membershipTiers || []).map((tier) => (
+                  <div key={tier.id} onClick={() => set("membershipType", tier.type)} style={{ border: `2px solid ${form.membershipType === tier.type ? GOLD : "#e5e7eb"}`, borderRadius: 10, padding: "16px 14px", cursor: "pointer", backgroundColor: form.membershipType === tier.type ? "#fff9ef" : "white" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                      <span style={{ color: GREEN, fontWeight: 700, fontSize: 13 }}>{name}</span>
-                      <div style={{ width: 16, height: 16, borderRadius: "50%", border: `2px solid ${form.membershipType === type ? GOLD : "#d1d5db"}`, backgroundColor: form.membershipType === type ? GOLD : "transparent" }} />
+                      <span style={{ color: GREEN, fontWeight: 700, fontSize: 13 }}>{tier.name}</span>
+                      <div style={{ width: 16, height: 16, borderRadius: "50%", border: `2px solid ${form.membershipType === tier.type ? GOLD : "#d1d5db"}`, backgroundColor: form.membershipType === tier.type ? GOLD : "transparent" }} />
                     </div>
-                    <p style={{ color: GOLD, fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{fee}</p>
-                    <p style={{ color: "#666", fontSize: 11, lineHeight: 1.5 }}>{desc}</p>
+                    <p style={{ color: GOLD, fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{tier.fee}</p>
+                    <p style={{ color: "#666", fontSize: 11, lineHeight: 1.5 }}>{tier.description}</p>
                   </div>
                 ))}
               </div>
+
+              {settings.paymentMethods && settings.paymentMethods.length > 0 && (
+                <div style={{ marginBottom: 28, backgroundColor: "#f0f7f3", borderRadius: 10, padding: 16 }}>
+                  <p style={{ color: GREEN, fontSize: 14, fontWeight: 700, marginBottom: 12 }}>Available Payment Methods</p>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                    {settings.paymentMethods.map(pm => (
+                      <div key={pm.id} style={{ backgroundColor: "white", padding: 12, borderRadius: 8, border: "1px solid rgba(26,77,46,0.1)" }}>
+                        <p style={{ color: "#333", fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>{pm.bankName}</p>
+                        <p style={{ color: "#666", fontSize: 12, margin: "0 0 2px" }}>Title: <span style={{ color: "#333", fontWeight: 600 }}>{pm.accountTitle}</span></p>
+                        <p style={{ color: "#666", fontSize: 12, margin: 0 }}>A/C: <span style={{ color: "#333", fontWeight: 600 }}>{pm.accountNo}</span></p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="form-grid">
                 <Field label="Password *" error={errors.password}><input type="password" style={inputStyle} value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="Min. 8 characters" /></Field>
                 <Field label="Confirm Password *" error={errors.confirmPassword}><input type="password" style={inputStyle} value={form.confirmPassword} onChange={(e) => set("confirmPassword", e.target.value)} placeholder="Re-enter password" /></Field>
@@ -254,8 +287,8 @@ export function MemberRegisterPage() {
                 </p>
               </div>
 
-              {/* Spouse & Children */}
-              <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.06em" }}>Spouse & Children</p>
+              {/* Spouse and Children */}
+              <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.06em" }}>Spouse and Children</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }} className="form-grid">
                 <Field label="Spouse Name (if married)"><input style={inputStyle} value={family.spouseName} onChange={(e) => setFam("spouseName", e.target.value)} placeholder="Spouse's full name" /></Field>
                 <Field label="Number of Children"><input type="number" min={0} max={20} style={inputStyle} value={family.childrenCount} onChange={(e) => setFam("childrenCount", e.target.value)} placeholder="e.g. 2" /></Field>
@@ -288,12 +321,13 @@ export function MemberRegisterPage() {
           {/* Step 5 — Documents */}
           {step === 5 && (
             <div>
-              <SectionHead icon={Upload} title="Upload Documents" subtitle="Max 2MB each. Accepted: JPG, PNG, PDF." />
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 20, marginBottom: 24 }} className="doc-grid">
+              <SectionHead icon={Upload} title="Upload Documents and Payment Proof" subtitle="Max 2MB each. Accepted: JPG, PNG, PDF." />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 20, marginBottom: 24 }} className="doc-grid">
                 {[
                   { key: "photoUrl", label: "Passport Photo *", hint: "Recent photo, white background" },
                   { key: "cnicFrontUrl", label: "CNIC Front", hint: "Clear scan of front side" },
                   { key: "cnicBackUrl", label: "CNIC Back", hint: "Clear scan of back side" },
+                  { key: "paymentProofUrl", label: "Payment Proof", hint: "Screenshot or receipt of fee payment" },
                 ].map(({ key, label, hint }) => (
                   <div key={key}>
                     <label style={labelStyle}>{label}</label>

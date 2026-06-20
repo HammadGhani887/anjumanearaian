@@ -53,7 +53,7 @@ export function Gallery() {
         {/* Heading */}
         <div className="text-center mb-12">
           <p style={{ color: "#c8a04a", fontFamily: "'Poppins', sans-serif", fontSize: 13, letterSpacing: "0.12em", fontWeight: 600 }} className="uppercase mb-2">
-            Moments & Memories
+            Moments and Memories
           </p>
           <h2 style={{ color: "#1a4d2e", fontFamily: "'Playfair Display', serif", fontSize: "clamp(26px, 3vw, 38px)", fontWeight: 700 }}>
             Photo Gallery

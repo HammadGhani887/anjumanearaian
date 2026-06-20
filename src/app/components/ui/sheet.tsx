@@ -49,7 +49,7 @@ function SheetContent({
   children,
   side = "right",
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & {
+}: React.ComponentProps<typeof SheetPrimitive.Content> and {
   side?: "top" | "right" | "bottom" | "left";
 }) {
   return (

@@ -265,7 +265,7 @@ export function BusinessSubmitPage() {
 
           {/* Contact Details */}
           <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 20, paddingBottom: 10, borderBottom: `2px solid #f0f0f0` }}>
-            Contact & Digital Links
+            Contact and Digital Links
           </h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24 }} className="form-2col">
             <div>
@@ -318,9 +318,9 @@ export function BusinessSubmitPage() {
             </div>
           </div>
 
-          {/* Member Promo & Packages */}
+          {/* Member Promo and Packages */}
           <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 20, paddingBottom: 10, borderBottom: `2px solid #f0f0f0` }}>
-            Promo & Sponsorship Package
+            Promo and Sponsorship Package
           </h3>
           <div style={{ marginBottom: 24 }}>
             <label style={labelStyle}>Discount Offer for Anjuman Members (optional)</label>

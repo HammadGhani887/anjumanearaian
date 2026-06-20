@@ -1,171 +1,316 @@
-Subject: Revised Scope, Agreement Clarification and Profit Sharing Terms for Anjuman e Araian Faisalabad Website Project
+# Product Requirements Document (PRD)
+# Anjuman e Araian Faisalabad — Web Platform
 
-Dear NOVADEVLOGIX Team,
+**Version:** 1.0  
+**Date:** June 18, 2026  
+**Prepared For:** Anjuman e Araian Faisalabad  
+**Developed By:** NOVADEVLOGIX  
+**Tech Stack:** React + TypeScript (Vite), React Router, Vanilla CSS / ShadCN UI  
 
-Thank you for sharing the project proposal for Anjuman e Araian Faisalabad.
+---
 
-After reviewing the proposal, we would like to clarify and finalize the project scope, ownership, operational workflow, admin panel requirements, business promotion model, matrimonial section, WhatsApp integration, and profit-sharing terms before proceeding further.
+## 1. Executive Summary
 
-The proposal already includes a public website, member portal, admin dashboard, CMS, membership management, events/media, leadership directories and database-related features. However, some important functional, administrative and commercial requirements need to be clearly added in the revised proposal and agreement.
+Anjuman e Araian Faisalabad requires a **dynamic, admin-controlled web platform** — not a static website. The platform must allow Anjuman's management to independently control all content (members, events, news, business directory, matrimonial inquiries, leadership profiles, etc.) through a simple, no-code admin panel.
 
-Please treat the following points as part of the final project clarification.
+The platform is split into three primary layers:
 
-## 1. Project Nature
+1. **Public Website** — Information and community-facing pages
+2. **Member Portal** — Registration, login, profile management
+3. **Admin Panel** — Full content management, approvals, and moderation
 
-This project should not be developed as a static website only. It should be developed as a dynamic, admin-controlled web platform where Anjuman e Araian Faisalabad can manage content, members, business profiles, events, sponsors, discount offers, matrimonial inquiries, leadership updates and future website updates through a simple admin panel.
+---
 
-The admin panel should be easy to use and should not require coding knowledge.
+## 2. Project Scope & Goals
 
-## 2. Public Website
+| Goal | Description |
+|------|-------------|
+| Dynamic Content | Admins can update all content without touching code |
+| Member Management | Members can register, log in, and manage profiles |
+| Business Directory | Community businesses can submit and get listed |
+| Matrimonial | Private form-based matrimonial inquiry system |
+| Role-Based Access | Admin role with granular section access |
+| WhatsApp Integration | Floating button + admin dashboard visibility |
+| Privacy First | Sensitive data (family, matrimonial) never public by default |
 
-The public website should include the following sections:
+---
 
-* Home Page
-* About Us
-* Vision & Mission
-* History
-* Constitution / Memorandum PDF viewer or download section
-* President Message
-* General Secretary Message / Profile
-* Founders / Patrons
-* Ex-Presidents
-* Cabinet Members, preferably with tree or structured hierarchy
-* Executive Members
-* Advisory Board
-* Events, with posting and updating option
-* Media, with posting and updating option
-* Overseas Members
-* Contact Page
-* News / Announcements, with posting and updating option
-* Matrimonial Page with a simple form and WhatsApp contact/attachment option
-Note: Admin will be able to post and change content for events, news/ announcements
+## 3. Public Website Pages
 
+All public pages are already routed and partially implemented. Below is the full list with their purpose:
 
-## 3. Dynamic CMS / Admin Panel
+| Route | Page | Status |
+|-------|------|--------|
+| `/` | Home Page | ✅ Implemented |
+| `/about` | About Us | ✅ Implemented |
+| `/vision-mission` | Vision & Mission | ✅ Implemented |
+| `/history` | History | ✅ Implemented |
+| `/constitution` | Constitution / Memorandum PDF | ✅ Implemented |
+| `/president-message` | President's Message | ✅ Implemented |
+| `/secretary-message` | General Secretary Message / Profile | ✅ Implemented |
+| `/founders` | Founders / Patrons | ✅ Implemented |
+| `/ex-presidents` | Ex-Presidents | ✅ Implemented |
+| `/cabinet` | Cabinet Members (Hierarchy/Tree) | ✅ Implemented |
+| `/executive-members` | Executive Members | ✅ Implemented |
+| `/advisory-board` | Advisory Board | ✅ Implemented |
+| `/events` | Events | ✅ Implemented |
+| `/media` | Media Gallery | ✅ Implemented |
+| `/news` | News & Announcements | ✅ Implemented |
+| `/overseas` | Overseas Members | ✅ Implemented |
+| `/contact` | Contact Page | ✅ Implemented |
+| `/matrimonial` | Matrimonial Page | ✅ Implemented |
+| `/business` | Business Directory | ✅ Implemented |
+| `/business/submit` | Business Submission Form | ✅ Implemented |
 
-The admin panel should allow authorized admins to add, edit, publish, unpublish, approve, reject and delete content without touching code.
-
-Admin should be able to manage:
-
-
-* News and announcements
-* Events
-
-
-The admin panel should remain simple and practical, similar to an “Add New / Edit / Publish / Approve / Reject” system.
+---
 
 ## 4. Member Portal
 
-The system should include:
+### 4.1 Registration (`/member/register`)
+The registration form must capture:
 
-* Member registration form
-* Member login
-* Profile management
-* Document upload
-* Admin approval/rejection
-* Member status management
-* Auto-generated member profile after approval
+**Personal Information**
+- Full name
+- CNIC / ID number
+- Date of birth
+- Gender
+- Phone / WhatsApp number
+- Email address
+- City / Area
+- Profile photo upload
+- Document upload (e.g., CNIC scan)
 
-Admin should decide whether a member profile is public, private, active, inactive, published or unpublished.
+**Family Information** *(private by default)*
+- Father's name
+- Family / branch details
+- Spouse name *(optional)*
+- Children details *(optional)*
+- Family contact number
+- City / area
+- Emergency contact person
+- Emergency contact number
+- Relationship with emergency contact
 
-## 5. Family Information Section
+### 4.2 Login (`/member/login`)
+- Email + password authentication
+- Forgot password flow
+- Session persistence
 
-The member registration form should include a family information section, where required by Anjuman.
+### 4.3 Member Portal (`/member/portal`)
+- View and edit personal profile
+- Upload/update documents
+- View membership status (Pending / Active / Inactive)
+- View approval/rejection reason from admin
 
-This section may include:
+### 4.4 Admin Control Over Members
+Admin can:
+- Approve or reject member applications
+- Set profile visibility: **Public / Private**
+- Set member status: **Active / Inactive / Published / Unpublished**
+- View all family information (private, admin-only)
 
-* Father’s name
-* Family / branch details
-* Spouse name, if required
-* Children details, if required
-* Family contact number
-* City / area
-* Emergency contact person
-* Emergency contact number
-* Relationship with emergency contact
+---
 
-This information should remain private by default and should only be visible to authorized admin users unless Anjuman specifically decides otherwise.
+## 5. Dynamic CMS / Admin Panel (`/admin`)
 
-## 6. WhatsApp Contact and Messaging Integration
+The admin panel is a single protected page with tab/section-based navigation.
 
-Anjuman will provide its official WhatsApp number.
+### 5.1 Admin Authentication
+- Admin login with username + password
+- Session-based protection — all `/admin` routes gated
 
-The website should include WhatsApp contact and messaging options, including:
+### 5.2 Content Management Sections
 
-* WhatsApp button on the website
-* Applicant WhatsApp number visible in the admin dashboard
+| Section | Admin Capabilities |
+|---------|--------------------|
+| **News & Announcements** | Add, Edit, Publish, Unpublish, Delete |
+| **Events** | Add, Edit, Publish, Unpublish, Delete |
+| **Media** | Upload photos/videos, manage gallery |
+| **Members** | View applications, Approve/Reject, set visibility & status |
+| **Business Directory** | Review submissions, Approve/Reject, manage sponsorships & discount offers, set payment status |
+| **Matrimonial Inquiries** | View submissions (private), Approve for visibility, Reject |
+| **Leadership Content** | Update President/Secretary messages, Cabinet, Founders, etc. |
+| **Overseas Members** | Add / Edit / Delete overseas member profiles |
+| **Site Settings** | WhatsApp number, contact info, basic site metadata |
 
-WhatsApp numbers should not be displayed publicly unless the admin specifically allows it.
+### 5.3 Admin UX Principle
+The interface should feel like a **simple form-based CMS** — not a developer tool. Every action must be reachable within 2 clicks. Use clear "Add New", "Edit", "Publish", "Approve", "Reject" buttons throughout.
 
-## 7. Business Community / Business Directory Module
+---
 
-A separate Business Community / Business Directory section should be developed.
+## 6. Business Community / Business Directory
 
-Any member or business owner should be able to submit a business profile through a simple public form, similar to a Google Form style, but connected with the website admin panel.
+### 6.1 Public Directory (`/business`)
+- Filterable listing of approved businesses
+- Cards showing: Logo, Business Name, Category, City, Short Description
+- Discount offer badge for Anjuman members
+- Contact button (WhatsApp/Phone — only if admin has allowed public display)
 
-The business profile form should include:
+### 6.2 Business Submission Form (`/business/submit`)
+Public form (Google Form style) with:
 
-* Business name
-* Owner / member name
-* Business category
-* City
-* Address
-* Phone / WhatsApp
-* Email
-* Website
-* Social media links
-* Logo upload
-* Business description
-* Products / services
-* Discount offer for Anjuman members
-* Sponsorship / listing package
-* Payment proof upload
+| Field | Type |
+|-------|------|
+| Business Name | Text |
+| Owner / Member Name | Text |
+| Business Category | Dropdown |
+| City | Text |
+| Address | Textarea |
+| Phone / WhatsApp | Text |
+| Email | Email |
+| Website | URL |
+| Social Media Links | Text (multiple) |
+| Logo | File Upload |
+| Business Description | Textarea |
+| Products / Services | Textarea |
+| Discount Offer for Anjuman Members | Textarea |
+| Sponsorship / Listing Package | Dropdown/Text |
+| Payment Proof | File Upload |
 
-No business profile should be published automatically. All submissions should first go to the admin dashboard for review and approval.
+> **Rule:** No submission is auto-published. All go to admin review queue.
 
+### 6.3 Admin Payment Status Workflow
+Admin can mark payment as:
+- **Pending** (default)
+- **Received**
+- **Verified**
+- **Rejected**
 
-## 10. Matrimonial Page
+Only **Verified** businesses may be published to the public directory.
 
-The website should include a simple Matrimonial Page for the community.
+---
 
-This page should not be complex in the first phase. It may include a simple form, similar to a Google Form style, where users can submit their matrimonial inquiry or basic details.
+## 7. Matrimonial Page
 
-The matrimonial form/page should include:
+### 7.1 Public Form (`/matrimonial`)
+Simple inquiry form (Phase 1 — not a full matrimonial portal):
 
-* Name
-* Gender
-* Age
-* City
-* Education
-* Profession
-* Family background, if required
-* Contact number / WhatsApp number
-* Basic requirement or proposal details
-* Document/photo upload option, if required
-* WhatsApp attachment/contact option
+| Field | Type |
+|-------|------|
+| Name | Text |
+| Gender | Radio/Dropdown |
+| Age | Number |
+| City | Text |
+| Education | Text |
+| Profession | Text |
+| Family Background | Textarea (optional) |
+| Contact / WhatsApp Number | Text |
+| Basic Requirement / Proposal Details | Textarea |
+| Photo / Document Upload | File Upload (optional) |
+| WhatsApp Contact Option | Checkbox / Link |
 
-All matrimonial submissions should remain private and should only be visible to authorized admin users.
+> **Rule:** All submissions are private and only visible to authorized admin. No public matrimonial listing without admin approval + explicit consent.
 
-No matrimonial profile or inquiry should be published publicly without admin approval and specific consent.
+---
 
+## 8. WhatsApp Integration
 
-Payment may initially be handled manually through bank transfer, Easypaisa/JazzCash or receipt upload.
+| Feature | Description |
+|---------|-------------|
+| Floating WhatsApp Button | Fixed-position button on all public pages linking to Anjuman's official WhatsApp |
+| Admin Dashboard Display | Applicant WhatsApp numbers visible in member/business/matrimonial admin sections |
+| Privacy Rule | WhatsApp numbers of members/applicants are **never** shown publicly unless admin explicitly enables it |
+| Number Configuration | Admin can update the official Anjuman WhatsApp number from the Site Settings section |
 
-Admin should be able to mark payment status as:
+---
 
-* Pending
-* Received
-* Verified
-* Rejected
+## 9. Privacy & Data Rules
 
-Admin should be able to approve or reject member applications, business profiles, discount offers, sponsorship requests and matrimonial submissions.
+| Data Type | Default Visibility |
+|-----------|-------------------|
+| Member Family Information | **Private** — Admin only |
+| Member Profile | Admin-controlled (Public / Private) |
+| Matrimonial Submissions | **Private** — Admin only |
+| Business WhatsApp/Phone | **Private** — Admin must allow public display |
+| Payment Proofs | **Admin only** |
+| Member Documents | **Admin only** |
 
+---
 
-## 14. Roles and Access Control
+## 10. Payment Handling
 
-The system should include role-based admin access, such as:
+Payment is handled **manually** in Phase 1:
+- Bank Transfer
+- Easypaisa / JazzCash
+- Receipt / payment proof upload via form
 
-* Admin
+Admin marks payment status: **Pending → Received → Verified / Rejected**
 
+No automated payment gateway integration in Phase 1.
 
-Each role should have access only to relevant sections.
+---
+
+## 11. Roles & Access Control
+
+| Role | Access |
+|------|--------|
+| **Admin** | Full access to all admin panel sections |
+| **Member (Logged In)** | Own profile, own portal only |
+| **Public (Guest)** | Public website pages only, submission forms |
+
+> Future phases may introduce sub-admin roles (e.g., Media Manager, Events Manager).
+
+---
+
+## 12. Non-Functional Requirements
+
+| Requirement | Details |
+|-------------|---------|
+| **Responsive Design** | Mobile-first; works on all screen sizes |
+| **No-Code Admin** | Admins need zero coding knowledge to operate |
+| **Performance** | Fast page loads; lazy-loaded images/media |
+| **Security** | Admin routes protected; sensitive data never exposed publicly |
+| **Scalability** | Codebase structured to allow future modules (e.g., donation portal, scholarship section) |
+
+---
+
+## 13. Current Implementation Status
+
+Based on the existing codebase (`src/app/pages/`):
+
+| Module | Implemented |
+|--------|-------------|
+| All public pages (routes) | ✅ Yes |
+| Admin Panel (`AdminPage.tsx` ~95KB) | ✅ Yes |
+| Member Register | ✅ Yes |
+| Member Login | ✅ Yes |
+| Member Portal | ✅ Yes |
+| Business Directory | ✅ Yes |
+| Business Submit Form | ✅ Yes |
+| Matrimonial Page | ✅ Yes |
+| Backend / Database | ⚠️ Needs verification |
+| Real Authentication | ⚠️ Needs verification |
+| File Upload Persistence | ⚠️ Needs verification |
+
+---
+
+## 14. Open Items / Clarifications Needed
+
+> [!IMPORTANT]
+> The following items need clarification from Anjuman before or during development:
+
+1. **Backend/Database**: Is a backend API (Node.js, Firebase, Supabase, etc.) already agreed upon or to be chosen?
+2. **Hosting**: Where will the site be deployed? (Vercel config exists — likely Vercel)
+3. **WhatsApp Number**: Anjuman to provide official WhatsApp number for integration
+4. **Constitution PDF**: Anjuman to provide the official PDF for the Constitution/Memorandum page
+5. **Leadership Photos & Bios**: Anjuman to supply photos and content for President, Secretary, Founders, Cabinet, etc.
+6. **Payment Account Details**: Bank/Easypaisa/JazzCash account info for payment instructions on forms
+7. **Matrimonial Consent Language**: Legal/consent text for matrimonial submissions
+8. **Business Categories**: Predefined list of business categories for the directory dropdown
+9. **Membership Fee**: Is there a membership registration fee? If yes, how is it collected?
+10. **Domain Name**: Final domain to be configured with hosting
+
+---
+
+## 15. Future Phase Considerations (Out of Scope — Phase 1)
+
+- Online payment gateway (Stripe / JazzCash API)
+- Sub-admin roles (Media Manager, Events Manager)
+- Full matrimonial matchmaking portal with profiles
+- Scholarship / welfare fund section
+- SMS / Email notification system
+- Mobile app
+
+---
+
+*This PRD reflects the requirements as stated in `Requirement.md` and the current state of the codebase as of June 18, 2026.*

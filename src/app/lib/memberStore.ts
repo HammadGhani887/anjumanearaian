@@ -1,6 +1,6 @@
 export type MemberStatus = "pending" | "approved" | "rejected" | "inactive";
 export type MemberVisibility = "public" | "private";
-export type MembershipType = "ordinary" | "life" | "patron";
+export type MembershipType = "ordinary" | "life" | "patron" | "overseas";
 
 export interface FamilyInfo {
   fatherName: string;
@@ -48,10 +48,13 @@ export interface Member {
   // Status
   status: MemberStatus;
   visibility: MemberVisibility;
+  isFeatured?: boolean;
+  isFeaturedPortal?: boolean;
   // Documents (base64)
   photoUrl: string;
   cnicFrontUrl: string;
   cnicBackUrl: string;
+  paymentProofUrl?: string;
   additionalPhotos?: string[];
   // Meta
   createdAt: string;
@@ -116,6 +119,7 @@ export const defaultMembers: Member[] = [
     familyInfoPublic: true,
     status: "approved",
     visibility: "public",
+    isFeatured: false,
     photoUrl: "",
     cnicFrontUrl: "",
     cnicBackUrl: "",
@@ -138,6 +142,21 @@ export function getMembers(): Member[] {
 
 export function saveMembers(members: Member[]) {
   localStorage.setItem(STORE_KEY, JSON.stringify(members));
+}
+
+// Background sync from the backend to localStorage
+export async function syncMembersFromServer() {
+  try {
+    const res = await fetch("/api/members");
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        saveMembers(data);
+      }
+    }
+  } catch (e) {
+    console.error("Failed to sync members from server", e);
+  }
 }
 
 export function generateMemberNo(): string {
@@ -171,4 +190,3 @@ export const statusColors: Record<MemberStatus, { bg: string; text: string; labe
   inactive: { bg: "#f3f4f6", text: "#6b7280", label: "Inactive" },
 };
 
-export const WHATSAPP_NUMBER = "923008655522"; // Official Anjuman WhatsApp (without +)

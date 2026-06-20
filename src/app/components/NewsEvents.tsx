@@ -73,7 +73,7 @@ export function NewsEvents() {
             Stay Informed
           </p>
           <h2 style={{ color: "#1a4d2e", fontFamily: "'Playfair Display', serif", fontSize: "clamp(26px, 3vw, 38px)", fontWeight: 700 }}>
-            News & Upcoming Events
+            News and Upcoming Events
           </h2>
           <div style={{ backgroundColor: "#c8a04a", height: 3, width: 64 }} className="mx-auto mt-4 rounded" />
         </div>

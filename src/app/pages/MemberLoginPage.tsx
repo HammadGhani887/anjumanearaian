@@ -58,7 +58,10 @@ export function MemberLoginPage() {
                 style={{ width: "100%", padding: "11px 14px", border: "1px solid rgba(26,77,46,0.2)", borderRadius: 8, fontSize: 14, boxSizing: "border-box", fontFamily: "'Lato', sans-serif" }} />
             </div>
             <div style={{ marginBottom: 24 }}>
-              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Password</label>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+                <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700 }}>Password</label>
+                <Link to="/member/forgot-password" style={{ color: GREEN, fontSize: 13, textDecoration: "none", fontWeight: 700 }}>Forgot password?</Link>
+              </div>
               <div style={{ position: "relative" }}>
                 <input type={show ? "text" : "password"} required value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }}
                   placeholder="Your password"

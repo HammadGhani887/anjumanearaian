@@ -22,6 +22,7 @@ import { AdminPage } from "./pages/AdminPage";
 import { MemberRegisterPage } from "./pages/MemberRegisterPage";
 import { MemberLoginPage } from "./pages/MemberLoginPage";
 import { MemberPortalPage } from "./pages/MemberPortalPage";
+import { MemberForgotPasswordPage } from "./pages/MemberForgotPasswordPage";
 import { BusinessPage } from "./pages/BusinessPage";
 import { BusinessSubmitPage } from "./pages/BusinessSubmitPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -53,6 +54,7 @@ export const router = createBrowserRouter([
       { path: "business/submit", Component: BusinessSubmitPage },
       { path: "member/register", Component: MemberRegisterPage },
       { path: "member/login", Component: MemberLoginPage },
+      { path: "member/forgot-password", Component: MemberForgotPasswordPage },
       { path: "member/portal", Component: MemberPortalPage },
       { path: "*", Component: NotFoundPage },
     ],

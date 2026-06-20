@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { Phone, Mail, Facebook, Twitter, Instagram, Linkedin, Menu, X, ChevronDown, Shield, UserCircle } from "lucide-react";
 import { useAdmin } from "../context/AdminContext";
 import { useMember } from "../context/MemberContext";
+import { getSiteSettings } from "../lib/settingsStore";
 import logoImg from "../../imports/logo.png";
 
 const GREEN = "#1a4d2e";
@@ -16,7 +17,7 @@ const navLinks = [
     to: "/about",
     children: [
       { label: "Introduction", to: "/about" },
-      { label: "Vision & Mission", to: "/vision-mission" },
+      { label: "Vision and Mission", to: "/vision-mission" },
       { label: "History", to: "/history" },
       { label: "Memorandum / Constitution", to: "/constitution" },
     ],
@@ -28,7 +29,7 @@ const navLinks = [
       { label: "Cabinet Members", to: "/cabinet" },
       { label: "Executive Members", to: "/executive-members" },
       { label: "Advisory Board", to: "/advisory-board" },
-      { label: "Founders & Patrons", to: "/founders" },
+      { label: "Founders and Patrons", to: "/founders" },
       { label: "Ex-Presidents", to: "/ex-presidents" },
     ],
   },
@@ -61,6 +62,7 @@ export function Navbar() {
   const location = useLocation();
   const { isAdmin } = useAdmin();
   const { member } = useMember();
+  const settings = getSiteSettings();
 
   const isActive = (to: string) =>
     to === "/" ? location.pathname === "/" : location.pathname.startsWith(to);
@@ -71,22 +73,25 @@ export function Navbar() {
       <div style={{ backgroundColor: GREEN, padding: "8px 0" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 13 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-            <a href="tel:+923008655522" style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.9)", textDecoration: "none" }}>
-              <Phone size={13} /> +92 300 865 5522
-            </a>
-            <a href="mailto:info@anjumanearaian.org" style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.9)", textDecoration: "none" }}>
-              <Mail size={13} /> info@anjumanearaian.org
-            </a>
+            {settings.contactPhone && (
+              <a href={`tel:${settings.contactPhone}`} style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.9)", textDecoration: "none" }}>
+                <Phone size={13} /> {settings.contactPhone}
+              </a>
+            )}
+            {settings.contactEmail && (
+              <a href={`mailto:${settings.contactEmail}`} style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(255,255,255,0.9)", textDecoration: "none" }}>
+                <Mail size={13} /> {settings.contactEmail}
+              </a>
+            )}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {isAdmin && (
               <span style={{ backgroundColor: "white", color: GREEN, fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>ADMIN MODE</span>
             )}
-            {[Facebook, Twitter, Instagram, Linkedin].map((Icon, i) => (
-              <a key={i} href="https://facebook.com" target="_blank" rel="noreferrer" style={{ color: "rgba(255,255,255,0.8)", display: "flex" }}>
-                <Icon size={14} />
-              </a>
-            ))}
+            {settings.facebookUrl && <a href={settings.facebookUrl} target="_blank" rel="noreferrer" style={{ color: "rgba(255,255,255,0.8)", display: "flex" }}><Facebook size={14} /></a>}
+            {settings.twitterUrl && <a href={settings.twitterUrl} target="_blank" rel="noreferrer" style={{ color: "rgba(255,255,255,0.8)", display: "flex" }}><Twitter size={14} /></a>}
+            {settings.instagramUrl && <a href={settings.instagramUrl} target="_blank" rel="noreferrer" style={{ color: "rgba(255,255,255,0.8)", display: "flex" }}><Instagram size={14} /></a>}
+            {settings.linkedinUrl && <a href={settings.linkedinUrl} target="_blank" rel="noreferrer" style={{ color: "rgba(255,255,255,0.8)", display: "flex" }}><Linkedin size={14} /></a>}
           </div>
         </div>
       </div>
@@ -162,17 +167,43 @@ export function Navbar() {
             {navLinks.map((link) => (
               <div key={link.label} style={{ borderBottom: "1px solid #f5f5f5" }}>
                 <div style={{ display: "flex", alignItems: "center" }}>
-                  <Link to={link.to} style={{ flex: 1, display: "block", padding: "12px 24px", fontSize: 14, fontWeight: 600, textDecoration: "none", color: isActive(link.to) ? GREEN : "#222" }} onClick={() => !link.children && setMobileOpen(false)}>{link.label}</Link>
-                  {link.children && (
-                    <button onClick={() => setMobileExpanded(mobileExpanded === link.label ? null : link.label)} style={{ background: "none", border: "none", padding: "12px 20px", cursor: "pointer", color: GREEN }}>
-                      <ChevronDown size={16} style={{ transform: mobileExpanded === link.label ? "rotate(180deg)" : "none" }} />
+                  {link.children ? (
+                    <button
+                      onClick={() => setMobileExpanded(mobileExpanded === link.label ? null : link.label)}
+                      style={{
+                        flex: 1,
+                        textAlign: "left",
+                        background: "none",
+                        border: "none",
+                        padding: "12px 24px",
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: isActive(link.to) ? GREEN : "#222",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        cursor: "pointer",
+                        width: "100%",
+                        fontFamily: "inherit"
+                      }}
+                    >
+                      <span>{link.label}</span>
+                      <ChevronDown size={16} style={{ transform: mobileExpanded === link.label ? "rotate(180deg)" : "none", color: GREEN, transition: "transform 0.2s" }} />
                     </button>
+                  ) : (
+                    <Link
+                      to={link.to}
+                      style={{ flex: 1, display: "block", padding: "12px 24px", fontSize: 14, fontWeight: 600, textDecoration: "none", color: isActive(link.to) ? GREEN : "#222" }}
+                      onClick={() => setMobileOpen(false)}
+                    >
+                      {link.label}
+                    </Link>
                   )}
                 </div>
                 {link.children && mobileExpanded === link.label && (
-                  <div style={{ borderLeft: `3px solid ${GOLD}`, marginLeft: 24 }}>
+                  <div style={{ borderLeft: `3px solid ${GOLD}`, backgroundColor: "#fafafa" }}>
                     {link.children.map((c) => (
-                      <Link key={c.to} to={c.to} style={{ display: "block", padding: "9px 20px", fontSize: 13, textDecoration: "none", color: "#555" }} onClick={() => setMobileOpen(false)}>{c.label}</Link>
+                      <Link key={c.to} to={c.to} style={{ display: "block", padding: "10px 32px", fontSize: 13, textDecoration: "none", color: "#555", borderBottom: "1px solid #f0f0f0" }} onClick={() => setMobileOpen(false)}>{c.label}</Link>
                     ))}
                   </div>
                 )}

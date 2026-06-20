@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Phone, Mail, MapPin, Clock, Send } from "lucide-react";
+import { getSiteSettings } from "../lib/settingsStore";
 
 export function ContactSection() {
+  const settings = getSiteSettings();
   const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
 
@@ -33,17 +35,17 @@ export function ContactSection() {
               {
                 icon: MapPin,
                 title: "Head Office",
-                lines: ["Anjuman-e-Araian House,", "12 Temple Road, Lahore — 54000", "Punjab, Pakistan"],
+                lines: settings.address ? [settings.address] : ["Anjuman-e-Araian House,", "12 Temple Road, Lahore — 54000", "Punjab, Pakistan"],
               },
               {
                 icon: Phone,
                 title: "Phone",
-                lines: ["+92 42 1234 5678", "+92 42 1234 5679 (Fax)", "+92 300 1234 567 (Mobile)"],
+                lines: settings.contactPhone ? [settings.contactPhone] : ["+92 42 1234 5678", "+92 42 1234 5679 (Fax)", "+92 300 1234 567 (Mobile)"],
               },
               {
                 icon: Mail,
                 title: "Email",
-                lines: ["info@anjumanearaian.org", "welfare@anjumanearaian.org", "membership@anjumanearaian.org"],
+                lines: settings.contactEmail ? [settings.contactEmail] : ["info@anjumanearaian.org", "welfare@anjumanearaian.org", "membership@anjumanearaian.org"],
               },
               {
                 icon: Clock,

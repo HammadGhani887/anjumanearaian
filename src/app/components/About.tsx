@@ -45,7 +45,7 @@ export function About() {
           {/* Content */}
           <div>
             <h3 style={{ color: "#1a4d2e", fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 600, lineHeight: 1.4 }} className="mb-4">
-              A Legacy of Service, Unity & Progress
+              A Legacy of Service, Unity and Progress
             </h3>
             <p style={{ color: "#444", fontFamily: "'Poppins', sans-serif", fontSize: 15, lineHeight: 1.8 }} className="mb-4">
               Anjuman-e-Araian was established at the time of Pakistan's independence to unite the Araian community and address their social, educational, and economic needs. For over seven decades, we have stood as a pillar of strength for our members across the nation.

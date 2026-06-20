@@ -12,7 +12,7 @@ const slides = [
   },
   {
     image: "https://images.unsplash.com/photo-1577214382660-a347368c7325?w=1400&h=600&fit=crop&auto=format",
-    title: "Community Welfare & Development",
+    title: "Community Welfare and Development",
     subtitle: "Empowering Families, Strengthening Bonds",
     description: "Providing educational scholarships, healthcare support, and social assistance to members across Pakistan.",
     cta: "Our Programs",

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { Heart, CheckCircle, Upload, MessageCircle, DollarSign } from "lucide-react";
+import { Heart, CheckCircle, Upload, MessageCircle, DollarSign, Star } from "lucide-react";
 import { getMatrimonials, saveMatrimonials, MatrimonialProfile } from "../lib/matrimonialStore";
+import { getSiteSettings } from "../lib/settingsStore";
 import { MultiImageUpload } from "../components/ui/MultiImageUpload";
 
 const GREEN = "#1a4d2e";
@@ -10,13 +11,20 @@ const GOLD = "#c8a04a";
 const blank = {
   name: "", age: "", gender: "Male", city: "", education: "", profession: "",
   familyBackground: "", requirements: "", contact: "", photoUrl: "", paymentProofUrl: "",
-  additionalPhotos: [] as string[]
+  additionalPhotos: [] as string[], packageId: ""
 };
 
 export function MatrimonialPage() {
+  const settings = getSiteSettings();
   const [form, setForm] = useState(blank);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!form.packageId && settings.matrimonialPackages && settings.matrimonialPackages.length > 0) {
+      setForm(f => ({ ...f, packageId: settings.matrimonialPackages![0].id }));
+    }
+  }, [settings.matrimonialPackages]);
 
   const f = (key: string, val: string) => {
     setForm((p) => ({ ...p, [key]: val }));
@@ -61,7 +69,6 @@ export function MatrimonialPage() {
       return;
     }
 
-    // Save to local Matrimonials list
     const list = getMatrimonials();
     const newProfile: MatrimonialProfile = {
       id: `mat_${Date.now()}`,
@@ -77,6 +84,7 @@ export function MatrimonialPage() {
       photoUrl: form.photoUrl,
       paymentProofUrl: form.paymentProofUrl,
       additionalPhotos: form.additionalPhotos,
+      packageId: form.packageId,
       status: "pending",
       paymentStatus: "pending",
       createdAt: new Date().toISOString(),
@@ -122,29 +130,62 @@ export function MatrimonialPage() {
               <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 28, fontWeight: 700, marginBottom: 6 }}>Register Matrimonial Profile</h2>
               <div style={{ width: 56, height: 3, backgroundColor: GOLD, borderRadius: 2, margin: "0 auto 16px" }} />
               <p style={{ color: "#666", fontSize: 14, lineHeight: 1.8 }}>
-                Please fill in the details below. All matrimonial registrations require a one-time verification fee of <strong>Rs. 1,000</strong>.
+                Please fill in the details below. Select a package and follow the payment instructions to verify your profile.
               </p>
             </div>
+
+            {/* Package Selection */}
+            {settings.matrimonialPackages && settings.matrimonialPackages.length > 0 && (
+              <div style={{ marginBottom: 32 }}>
+                <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Select Package</h3>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 16 }}>
+                  {settings.matrimonialPackages.map(pkg => (
+                    <div 
+                      key={pkg.id} 
+                      onClick={() => f("packageId", pkg.id)}
+                      style={{ 
+                        border: `2px solid ${form.packageId === pkg.id ? GOLD : "#eee"}`, 
+                        borderRadius: 12, padding: 20, cursor: "pointer", 
+                        backgroundColor: form.packageId === pkg.id ? "#fff9ef" : "white",
+                        position: "relative", transition: "all 0.2s"
+                      }}
+                    >
+                      {pkg.isFeatured && (
+                        <span style={{ position: "absolute", top: -10, right: 16, backgroundColor: GOLD, color: "white", fontSize: 11, fontWeight: 700, padding: "4px 10px", borderRadius: 20, display: "flex", alignItems: "center", gap: 4 }}>
+                          <Star size={12} fill="white" /> Featured
+                        </span>
+                      )}
+                      <h4 style={{ margin: "0 0 8px 0", color: GREEN, fontSize: 16, fontWeight: 700 }}>{pkg.name}</h4>
+                      <div style={{ color: GOLD, fontSize: 20, fontWeight: 700, fontFamily: "'Playfair Display', serif", marginBottom: 12 }}>{pkg.fee}</div>
+                      {pkg.description && <p style={{ color: "#666", fontSize: 13, margin: 0, lineHeight: 1.5 }}>{pkg.description}</p>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Payment info block */}
             <div style={{ backgroundColor: "#fff9ef", border: `1px solid rgba(200,160,74,0.3)`, borderRadius: 12, padding: "24px 28px", marginBottom: 32 }}>
               <h4 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, margin: "0 0 10px 0", display: "flex", alignItems: "center", gap: 8 }}>
                 <DollarSign size={20} color={GOLD} /> Fee Payment Instructions
               </h4>
-              <p style={{ color: "#555", fontSize: 13, lineHeight: 1.7, margin: "0 0 12px 0" }}>
-                Please transfer the matrimonial verification fee of <strong>Rs. 1,000</strong> to the bank or mobile account below. Take a screenshot or photo of the receipt to upload in this form.
+              <p style={{ color: "#555", fontSize: 13, lineHeight: 1.7, margin: "0 0 16px 0" }}>
+                Please transfer the fee for your selected package to any of the accounts below. Take a screenshot or photo of the receipt to upload in this form.
               </p>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, fontSize: 13 }} className="payment-cols">
-                <div style={{ backgroundColor: "white", padding: 12, borderRadius: 6, border: "1px solid #eee" }}>
-                  <strong>Bank Account:</strong> Habib Bank Limited (HBL)<br/>
-                  <strong>Title:</strong> Anjuman e Araian Faisalabad<br/>
-                  <strong>Account No:</strong> 1234-5678-9012-34
-                </div>
-                <div style={{ backgroundColor: "white", padding: 12, borderRadius: 6, border: "1px solid #eee" }}>
-                  <strong>Easypaisa / JazzCash:</strong><br/>
-                  <strong>Mobile No:</strong> 0300-8655522<br/>
-                  <strong>Title:</strong> Muhammad Rafiq
-                </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, fontSize: 13 }} className="payment-cols">
+                {settings.paymentMethods && settings.paymentMethods.length > 0 ? (
+                  settings.paymentMethods.map(pm => (
+                    <div key={pm.id} style={{ backgroundColor: "white", padding: 16, borderRadius: 8, border: "1px solid #eee", boxShadow: "0 2px 4px rgba(0,0,0,0.02)" }}>
+                      <strong style={{ color: GREEN, display: "block", marginBottom: 4 }}>{pm.bankName}</strong>
+                      <span style={{ color: "#666", display: "block", marginBottom: 2 }}>Title: {pm.accountTitle}</span>
+                      <strong style={{ color: "#333", fontSize: 14 }}>{pm.accountNo}</strong>
+                    </div>
+                  ))
+                ) : (
+                  <div style={{ backgroundColor: "white", padding: 12, borderRadius: 6, border: "1px solid #eee" }}>
+                    No payment methods configured yet.
+                  </div>
+                )}
               </div>
             </div>
 
@@ -191,7 +232,7 @@ export function MatrimonialPage() {
               </div>
 
               <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Family Background & Details</label>
+                <label style={labelStyle}>Family Background and Details</label>
                 <textarea rows={3} style={{ ...inputStyle, resize: "vertical" }} value={form.familyBackground} onChange={(e) => f("familyBackground", e.target.value)} placeholder="Describe family roots, siblings, father's occupation, etc." />
               </div>
 
@@ -201,7 +242,7 @@ export function MatrimonialPage() {
               </div>
 
               {/* Upload Files */}
-              <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 20, paddingBottom: 10, borderBottom: `2px solid #f0f0f0` }}>Document & Payment Upload</h3>
+              <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 20, paddingBottom: 10, borderBottom: `2px solid #f0f0f0` }}>Document and Payment Upload</h3>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 24 }} className="form-2col">
                 <div>
                   <label style={labelStyle}>Candidate Photo (Optional)</label>

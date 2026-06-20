@@ -7,7 +7,7 @@ const GOLD = "#c8a04a";
 export function VisionMissionPage() {
   return (
     <div>
-      <PageHeader title="Vision & Mission" subtitle="Our Purpose, Goals and Strategic Direction" breadcrumb={["Home", "About", "Vision & Mission"]} />
+      <PageHeader title="Vision and Mission" subtitle="Our Purpose, Goals and Strategic Direction" breadcrumb={["Home", "About", "Vision and Mission"]} />
 
       {/* Vision */}
       <section style={{ maxWidth: 1100, margin: "0 auto", padding: "64px 24px 48px" }}>
@@ -55,7 +55,7 @@ export function VisionMissionPage() {
             {[
               { icon: Star, num: "01", title: "Community Unity", desc: "Establish a functional branch in every tehsil of Pakistan and achieve 100% member registration by 2028." },
               { icon: Zap, num: "02", title: "Educational Excellence", desc: "Double the scholarship fund, introduce merit-based awards, and launch a digital learning platform for community students." },
-              { icon: Target, num: "03", title: "Health & Welfare", desc: "Set up permanent health desks in 50 districts, provide emergency relief funds, and partner with hospitals for discounted services." },
+              { icon: Target, num: "03", title: "Health and Welfare", desc: "Set up permanent health desks in 50 districts, provide emergency relief funds, and partner with hospitals for discounted services." },
               { icon: Eye, num: "04", title: "Women Empowerment", desc: "Establish an active women's wing in every province, provide vocational training, and ensure 30% women's representation in all committees." },
               { icon: Star, num: "05", title: "Youth Development", desc: "Launch a youth leadership program, create internship networks, and host annual youth conventions." },
               { icon: Zap, num: "06", title: "Legal Aid", desc: "Create a community legal aid cell with volunteer lawyers in every provincial capital to assist members in legal matters." },

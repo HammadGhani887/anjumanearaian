@@ -4,7 +4,7 @@ const benefits = [
   { icon: Users, title: "Community Network", desc: "Connect with 500,000+ members across 120 district branches nationwide." },
   { icon: BookOpen, title: "Education Support", desc: "Access scholarships, tuition assistance, and vocational training programs." },
   { icon: Heart, title: "Welfare Programs", desc: "Free medical camps, legal aid, and emergency financial assistance." },
-  { icon: Star, title: "Voice & Representation", desc: "Participate in democratic governance and elect your local leadership." },
+  { icon: Star, title: "Voice and Representation", desc: "Participate in democratic governance and elect your local leadership." },
 ];
 
 const plans = [
@@ -13,7 +13,7 @@ const plans = [
     fee: "Rs. 500",
     period: "/ year",
     features: [
-      "Membership card & certificate",
+      "Membership card and certificate",
       "Voting rights in elections",
       "Access to welfare programs",
       "Monthly newsletter",

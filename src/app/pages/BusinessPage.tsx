@@ -242,7 +242,7 @@ export function BusinessPage() {
                       )}
                     </div>
 
-                    {/* Logo & Name */}
+                    {/* Logo and Name */}
                     <div style={{ display: "flex", gap: 14, alignItems: "center", marginBottom: 14 }}>
                       <div 
                         style={{ 
@@ -354,7 +354,7 @@ export function BusinessPage() {
 
               {viewingBusiness.productsServices && (
                 <div style={{ marginBottom: 20 }}>
-                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 8px 0" }}>Products & Services</p>
+                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 8px 0" }}>Products and Services</p>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     {viewingBusiness.productsServices.split(",").map((p, i) => (
                       <span key={i} style={{ backgroundColor: "#f3f4f6", color: "#4b5563", fontSize: 12, padding: "4px 12px", borderRadius: 20, fontWeight: 500 }}>

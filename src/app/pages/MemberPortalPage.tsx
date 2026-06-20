@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useMember } from "../context/MemberContext";
-import { getMembers, saveMembers, statusColors, WHATSAPP_NUMBER } from "../lib/memberStore";
+import { getMembers, saveMembers, statusColors } from "../lib/memberStore";
+import { getSiteSettings } from "../lib/settingsStore";
 import { User, Phone, MapPin, BookOpen, Edit2, LogOut, Upload, CheckCircle, Clock, Shield, Eye, EyeOff, Users, MessageCircle } from "lucide-react";
+import { MemberDirectory } from "../components/MemberDirectory";
+import { MatrimonialPortalDirectory } from "../components/MatrimonialPortalDirectory";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -15,7 +18,7 @@ const inputStyle: React.CSSProperties = {
 export function MemberPortalPage() {
   const { member, logout, refresh } = useMember();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"profile" | "edit" | "password" | "documents" | "family">("profile");
+  const [tab, setTab] = useState<"directory" | "matrimonial" | "profile" | "edit" | "password" | "documents" | "family">("matrimonial");
   const [editForm, setEditForm] = useState<Record<string, string>>({});
   const [pwForm, setPwForm] = useState({ current: "", next: "", confirm: "" });
   const [pwErr, setPwErr] = useState("");
@@ -86,6 +89,8 @@ export function MemberPortalPage() {
   };
 
   const tabs: { key: typeof tab; label: string }[] = [
+    { key: "directory", label: "Member Directory" },
+    { key: "matrimonial", label: "Matrimonial Directory" },
     { key: "profile", label: "My Profile" },
     { key: "edit", label: "Edit Details" },
     { key: "password", label: "Change Password" },
@@ -170,6 +175,12 @@ export function MemberPortalPage() {
         {/* Main panel */}
         <div style={{ backgroundColor: "white", borderRadius: 12, padding: "28px 32px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
 
+          {/* ── Directory view ── */}
+          {tab === "directory" && <MemberDirectory currentMemberId={member.id} />}
+
+          {/* ── Matrimonial view ── */}
+          {tab === "matrimonial" && <MatrimonialPortalDirectory currentMember={member} />}
+
           {/* ── Profile view ── */}
           {tab === "profile" && (
             <div>
@@ -212,7 +223,7 @@ export function MemberPortalPage() {
           {/* ── Edit ── */}
           {tab === "edit" && (
             <div>
-              <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 24, paddingBottom: 14, borderBottom: "2px solid #f5f5f5" }}>Edit Contact & Work Details</h3>
+              <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 24, paddingBottom: 14, borderBottom: "2px solid #f5f5f5" }}>Edit Contact and Work Details</h3>
               {saved && <div style={{ backgroundColor: "#dcfce7", border: "1px solid #86efac", borderRadius: 8, padding: "12px 16px", marginBottom: 20 }}><p style={{ color: "#15803d", fontSize: 14, margin: 0 }}>✓ Changes saved successfully.</p></div>}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="info-grid">
                 {[
@@ -329,7 +340,7 @@ export function MemberPortalPage() {
 
               {member.family && Object.values(member.family).some(Boolean) ? (
                 <div>
-                  <Subsection title="Spouse & Children" items={[
+                  <Subsection title="Spouse and Children" items={[
                     ["Spouse Name", member.family.spouseName],
                     ["Number of Children", member.family.childrenCount],
                     ["Children Details", member.family.childrenDetails],
@@ -357,7 +368,7 @@ export function MemberPortalPage() {
               <div style={{ marginTop: 24, padding: "16px 20px", backgroundColor: "#f0f7f3", borderRadius: 10, border: "1px solid rgba(26,77,46,0.1)", display: "flex", gap: 10, alignItems: "flex-start" }}>
                 <MessageCircle size={16} color={GREEN} style={{ flexShrink: 0, marginTop: 2 }} />
                 <p style={{ color: "#555", fontSize: 13, lineHeight: 1.8, margin: 0 }}>
-                  To update your family information, please contact your district office or reach out via WhatsApp at <strong>+92 300 865 5522</strong>.
+                  To update your family information, please contact your district office or reach out via WhatsApp at <strong>+{getSiteSettings().whatsappNumber}</strong>.
                 </p>
               </div>
             </div>

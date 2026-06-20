@@ -43,16 +43,16 @@ export function saveBusinesses(businesses: Business[]) {
 }
 
 export const businessCategories = [
-  "Agriculture & Farming",
-  "Retail & Wholesale",
-  "Technology & Software",
-  "Real Estate & Construction",
-  "Healthcare & Medical",
-  "Education & Training",
-  "Textiles & Clothing",
-  "Food & Restaurants",
+  "Agriculture and Farming",
+  "Retail and Wholesale",
+  "Technology and Software",
+  "Real Estate and Construction",
+  "Healthcare and Medical",
+  "Education and Training",
+  "Textiles and Clothing",
+  "Food and Restaurants",
   "Professional Services",
-  "Logistics & Transport",
+  "Logistics and Transport",
   "Other"
 ];
 
@@ -93,7 +93,7 @@ function getMockBusinesses(): Business[] {
       id: "b_1",
       businessName: "Al-Araian Agri Solutions",
       ownerName: "Chaudhry Kamran Arain",
-      category: "Agriculture & Farming",
+      category: "Agriculture and Farming",
       city: "Faisalabad",
       address: "Sargodha Road, near bypass, Faisalabad",
       phone: "+92 300 865 1234",
@@ -116,7 +116,7 @@ function getMockBusinesses(): Business[] {
       id: "b_2",
       businessName: "Arain Cotton Mills",
       ownerName: "Mian Sajid Araian",
-      category: "Textiles & Clothing",
+      category: "Textiles and Clothing",
       city: "Lahore",
       address: "Multan Road Industrial Area, Lahore",
       phone: "+92 300 456 7890",

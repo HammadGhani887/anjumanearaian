@@ -1,23 +1,17 @@
 import { PageHeader } from "../components/PageHeader";
 import { Globe, Phone, Mail } from "lucide-react";
+import { getOverseasChapters } from "../lib/overseasStore";
+import { getMembers } from "../lib/memberStore";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
-const chapters = [
-  { country: "United Kingdom", flag: "🇬🇧", city: "Birmingham", established: "2005", coordinator: "Ch. Shahid Hussain", phone: "+44 121 000 0000", email: "uk@anjumanearaian.org", members: 3200 },
-  { country: "Saudi Arabia", flag: "🇸🇦", city: "Riyadh & Jeddah", established: "2007", coordinator: "Ch. Naveed Ahmad", phone: "+966 50 000 0000", email: "ksa@anjumanearaian.org", members: 8500 },
-  { country: "United Arab Emirates", flag: "🇦🇪", city: "Dubai & Abu Dhabi", established: "2008", coordinator: "Ch. Zubair Rafiq", phone: "+971 50 000 0000", email: "uae@anjumanearaian.org", members: 6200 },
-  { country: "United States", flag: "🇺🇸", city: "New York & Chicago", established: "2010", coordinator: "Ch. Imran Chaudhry", phone: "+1 718 000 0000", email: "usa@anjumanearaian.org", members: 1800 },
-  { country: "Canada", flag: "🇨🇦", city: "Toronto & Vancouver", established: "2012", coordinator: "Ch. Asim Butt", phone: "+1 416 000 0000", email: "canada@anjumanearaian.org", members: 950 },
-  { country: "Norway", flag: "🇳🇴", city: "Oslo", established: "2015", coordinator: "Ch. Tariq Mehmood", phone: "+47 000 00000", email: "norway@anjumanearaian.org", members: 420 },
-  { country: "Italy", flag: "🇮🇹", city: "Milan & Rome", established: "2016", coordinator: "Ch. Kashif Ali", phone: "+39 02 000 0000", email: "italy@anjumanearaian.org", members: 680 },
-  { country: "Australia", flag: "🇦🇺", city: "Sydney & Melbourne", established: "2018", coordinator: "Ch. Bilal Akhtar", phone: "+61 2 0000 0000", email: "australia@anjumanearaian.org", members: 540 },
-];
-
-const totalOverseas = chapters.reduce((s, c) => s + c.members, 0);
-
 export function OverseasPage() {
+  const chapters = getOverseasChapters();
+  const totalOverseas = chapters.reduce((s, c) => s + (Number(c.members) || 0), 0);
+  
+  const overseasMembers = getMembers().filter(m => m.status === "approved" && m.membershipType === "overseas");
+  
   return (
     <div>
       <PageHeader title="Overseas Members" subtitle="Araian community chapters around the world" breadcrumb={["Home", "Overseas Members"]} />
@@ -86,6 +80,30 @@ export function OverseasPage() {
             </div>
           ))}
         </div>
+
+        {/* Individual Overseas Members */}
+        {overseasMembers.length > 0 && (
+          <div style={{ marginTop: 64 }}>
+            <div style={{ textAlign: "center", marginBottom: 40 }}>
+              <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 26, fontWeight: 700 }}>Our Registered Overseas Members</h2>
+              <div style={{ width: 40, height: 3, backgroundColor: GOLD, borderRadius: 2, margin: "12px auto 0" }} />
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 20 }}>
+              {overseasMembers.map((m) => (
+                <div key={m.id} style={{ backgroundColor: "white", borderRadius: 10, padding: 20, textAlign: "center", boxShadow: "0 2px 10px rgba(0,0,0,0.06)", border: `1px solid rgba(26,77,46,0.08)` }}>
+                  <div style={{ width: 70, height: 70, borderRadius: "50%", backgroundColor: "#f5f5f5", margin: "0 auto 12px", border: `2px solid ${GOLD}`, overflow: "hidden" }}>
+                    <img src={m.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.fullName)}&background=1a4d2e&color=fff`} alt={m.fullName} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  </div>
+                  <h4 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, margin: "0 0 4px" }}>{m.fullName}</h4>
+                  <p style={{ color: "#666", fontSize: 12, margin: "0 0 8px" }}>{m.occupation}</p>
+                  <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, padding: "3px 10px", borderRadius: 12, fontWeight: 700 }}>
+                    {m.city}{m.province ? `, ${m.province}` : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Join overseas */}
         <div style={{ marginTop: 56, backgroundColor: "#f0f7f3", borderRadius: 14, padding: "36px 40px", border: `1px solid rgba(26,77,46,0.12)`, display: "grid", gridTemplateColumns: "1fr auto", gap: 24, alignItems: "center" }} className="join-overseas">

@@ -41,9 +41,43 @@ export const defaultNews: NewsItem[] = [
 ];
 
 export function getNews(): NewsItem[] {
-  try { return JSON.parse(localStorage.getItem("araian_news_v2") || "null") ?? defaultNews; } catch { return defaultNews; }
+  try { 
+    const items: NewsItem[] = JSON.parse(localStorage.getItem("araian_news_v2") || "null") ?? defaultNews; 
+    return items.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  } catch { 
+    return defaultNews.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()); 
+  }
 }
-export function saveNews(items: NewsItem[]) { localStorage.setItem("araian_news_v2", JSON.stringify(items)); }
+export function saveNews(items: NewsItem[]) { 
+  localStorage.setItem("araian_news_v2", JSON.stringify(items)); 
+}
+
+export interface PaginatedResult<T> {
+  data: T[];
+  total: number;
+  hasMore: boolean;
+  page: number;
+  totalPages: number;
+}
+
+export function paginateData<T>(
+  items: T[], 
+  page: number = 1, 
+  limit: number = 10
+): PaginatedResult<T> {
+  const total = items.length;
+  const offset = (page - 1) * limit;
+  const paginatedItems = items.slice(offset, offset + limit);
+  const totalPages = Math.ceil(total / limit);
+
+  return {
+    data: paginatedItems,
+    total,
+    hasMore: offset + limit < total,
+    page,
+    totalPages
+  };
+}
 
 // ── Events ────────────────────────────────────────────────────────────────────
 
@@ -56,7 +90,12 @@ export const defaultEvents: EventItem[] = [
 ];
 
 export function getEvents(): EventItem[] {
-  try { return JSON.parse(localStorage.getItem("araian_events_v2") || "null") ?? defaultEvents; } catch { return defaultEvents; }
+  try { 
+    const items: EventItem[] = JSON.parse(localStorage.getItem("araian_events_v2") || "null") ?? defaultEvents;
+    return items.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  } catch { 
+    return defaultEvents.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()); 
+  }
 }
 export function saveEvents(items: EventItem[]) { localStorage.setItem("araian_events_v2", JSON.stringify(items)); }
 

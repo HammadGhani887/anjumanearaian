@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useLocation } from "react-router";
 import { PageHeader } from "../components/PageHeader";
 import { useAdmin } from "../context/AdminContext";
-import { Plus, Trash2, X, ArrowRight, Edit2, Eye, EyeOff, CheckCircle, XCircle, Clock } from "lucide-react";
-import { getNews, saveNews, NewsItem, statusColors, ContentStatus } from "../lib/contentStore";
+import { Plus, Trash2, X, ArrowRight, Edit2, Eye, EyeOff, CheckCircle, XCircle, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { getNews, saveNews, NewsItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
+import { MultiImageUpload } from "../components/ui/MultiImageUpload";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -11,7 +13,7 @@ const categories = ["All", "Announcement", "Education", "Welfare", "Organisation
 const catColors: Record<string, string> = { Announcement: GREEN, Education: "#1565c0", Welfare: "#2e7d52", Organisation: "#6a1b9a", Overseas: GOLD };
 
 const blank = (): Omit<NewsItem, "id" | "createdAt" | "updatedAt"> => ({
-  title: "", date: new Date().toISOString().slice(0, 10), category: "Announcement", body: "", status: "draft",
+  title: "", date: new Date().toISOString().slice(0, 10), category: "Announcement", body: "", status: "draft", images: [],
 });
 
 function StatusBadge({ status }: { status: ContentStatus }) {
@@ -27,6 +29,7 @@ function StatusBadge({ status }: { status: ContentStatus }) {
 }
 
 export function NewsPage() {
+  const location = useLocation();
   const { isAdmin } = useAdmin();
   const [news, setNews] = useState<NewsItem[]>(getNews);
   const [filter, setFilter] = useState("All");
@@ -36,11 +39,33 @@ export function NewsPage() {
   const [editing, setEditing] = useState<NewsItem | null>(null);
   const [form, setForm] = useState(blank());
   const [err, setErr] = useState("");
+  
+  // Pagination states
+  const [page, setPage] = useState(1);
+  const limit = 5; // limit 5 news items per page
+
+  // Reset page to 1 when filters change
+  useEffect(() => {
+    setPage(1);
+  }, [filter, statusFilter]);
+
+  useEffect(() => {
+    if (location.state && (location.state as any).expandNewsId) {
+      const targetId = (location.state as any).expandNewsId;
+      setExpanded(targetId);
+      setTimeout(() => {
+        const el = document.getElementById(`news-item-${targetId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 100);
+    }
+  }, [location.state]);
 
   const persist = (updated: NewsItem[]) => { setNews(updated); saveNews(updated); };
 
   const openAdd = () => { setEditing(null); setForm(blank()); setErr(""); setShowForm(true); };
-  const openEdit = (item: NewsItem) => { setEditing(item); setForm({ title: item.title, date: item.date, category: item.category, body: item.body, status: item.status }); setErr(""); setShowForm(true); };
+  const openEdit = (item: NewsItem) => { setEditing(item); setForm({ title: item.title, date: item.date, category: item.category, body: item.body, status: item.status, images: item.images || [] }); setErr(""); setShowForm(true); };
 
   const submit = () => {
     if (!form.title || !form.body) { setErr("Title and content are required."); return; }
@@ -58,14 +83,20 @@ export function NewsPage() {
 
   const del = (id: string) => { if (confirm("Permanently delete this item?")) persist(news.filter((n) => n.id !== id)); };
 
-  const visible = news
-    .filter((n) => filter === "All" || n.category === filter)
-    .filter((n) => isAdmin ? (statusFilter === "all" || n.status === statusFilter) : n.status === "published")
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const visible = useMemo(() => {
+    return news
+      .filter((n) => filter === "All" || n.category === filter)
+      .filter((n) => isAdmin ? (statusFilter === "all" || n.status === statusFilter) : n.status === "published")
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }, [news, filter, statusFilter, isAdmin]);
+
+  const paginated = useMemo(() => {
+    return paginateData(visible, page, limit);
+  }, [visible, page]);
 
   return (
     <div>
-      <PageHeader title="News & Announcements" subtitle="Latest updates, news and official announcements" breadcrumb={["Home", "News & Events", "News"]} />
+      <PageHeader title="News and Announcements" subtitle="Latest updates, news and official announcements" breadcrumb={["Home", "News and Events", "News"]} />
       <section style={{ maxWidth: 1100, margin: "0 auto", padding: "56px 24px" }}>
 
         {/* Toolbar */}
@@ -135,8 +166,13 @@ export function NewsPage() {
 
               <div style={{ marginBottom: 24 }}>
                 <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Content *</label>
-                <textarea rows={8} value={form.body} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))} placeholder="Write the full news content here..."
+                <textarea rows={8} dir="auto" value={form.body} onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))} placeholder="Write the full news content here..."
                   style={{ width: "100%", padding: "10px 14px", border: `1px solid rgba(26,77,46,0.25)`, borderRadius: 7, fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "'Lato', sans-serif" }} />
+              </div>
+
+              <div style={{ marginBottom: 24 }}>
+                <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Images</label>
+                <MultiImageUpload images={form.images || []} onChange={(imgs: string[]) => setForm((f) => ({ ...f, images: imgs }))} label="Upload Post Images" />
               </div>
 
               <div style={{ display: "flex", gap: 12 }}>
@@ -153,9 +189,9 @@ export function NewsPage() {
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 36, alignItems: "start" }} className="news-layout">
           <div>
-            {visible.length === 0 && <div style={{ textAlign: "center", color: "#999", padding: "48px 0", fontSize: 15 }}>No items found.</div>}
-            {visible.map((item) => (
-              <div key={item.id} style={{ backgroundColor: "white", borderRadius: 12, boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid rgba(26,77,46,0.08)`, marginBottom: 20, overflow: "hidden" }}>
+            {paginated.data.length === 0 && <div style={{ textAlign: "center", color: "#999", padding: "48px 0", fontSize: 15 }}>No items found.</div>}
+            {paginated.data.map((item) => (
+              <div id={`news-item-${item.id}`} key={item.id} style={{ backgroundColor: "white", borderRadius: 12, boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid rgba(26,77,46,0.08)`, marginBottom: 20, overflow: "hidden" }}>
                 <div style={{ padding: "20px 24px" }}>
                   {/* Meta row */}
                   <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
@@ -164,15 +200,46 @@ export function NewsPage() {
                     {isAdmin && <StatusBadge status={item.status} />}
                   </div>
 
-                  <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 10, lineHeight: 1.4 }}>{item.title}</h3>
-                  <p style={{ color: "#555", fontSize: 14, lineHeight: 1.85, marginBottom: 0 }}>
-                    {expanded === item.id ? item.body : item.body.slice(0, 180) + (item.body.length > 180 ? "…" : "")}
+                  <h3 dir="auto" style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 10, lineHeight: 1.4 }}>{item.title}</h3>
+                  <p dir="auto" style={{ color: "#555", fontSize: 14, lineHeight: 1.85, marginBottom: 16, whiteSpace: "pre-wrap" }}>
+                    {expanded === item.id ? item.body : item.body.slice(0, 250) + (item.body.length > 250 ? "…" : "")}
+                    {item.body.length > 250 && expanded !== item.id && (
+                      <button onClick={() => setExpanded(item.id)} style={{ color: GOLD, fontWeight: 700, background: "none", border: "none", cursor: "pointer", marginLeft: 4 }}>Read More</button>
+                    )}
                   </p>
-                  {item.body.length > 180 && (
-                    <button onClick={() => setExpanded(expanded === item.id ? null : item.id)}
-                      style={{ display: "flex", alignItems: "center", gap: 6, color: GOLD, fontSize: 13, fontWeight: 700, background: "none", border: "none", cursor: "pointer", marginTop: 10, padding: 0 }}>
-                      {expanded === item.id ? "Show Less" : "Read More"} <ArrowRight size={14} />
-                    </button>
+                  
+                  {/* Images Grid */}
+                  {item.images && item.images.length > 0 && (
+                    <div style={{
+                      display: "grid",
+                      gridTemplateColumns: item.images.length === 1 ? "1fr" : item.images.length === 2 ? "1fr 1fr" : "repeat(auto-fit, minmax(150px, 1fr))",
+                      gap: 8,
+                      marginBottom: 16,
+                      borderRadius: 8,
+                      overflow: "hidden"
+                    }}>
+                      {item.images.slice(0, expanded === item.id ? item.images.length : 4).map((img, idx) => (
+                        <div key={idx} style={{ position: "relative", paddingTop: item.images!.length === 1 ? "56.25%" : "100%" }}>
+                          <img
+                            src={img}
+                            alt={`${item.title} - image ${idx + 1}`}
+                            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                          />
+                          {idx === 3 && item.images!.length > 4 && expanded !== item.id && (
+                            <div 
+                              onClick={() => setExpanded(item.id)}
+                              style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: 24, fontWeight: 700, cursor: "pointer" }}
+                            >
+                              +{item.images!.length - 4}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {expanded === item.id && (
+                    <button onClick={() => setExpanded(null)} style={{ color: GOLD, fontSize: 13, fontWeight: 700, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Show Less</button>
                   )}
 
                   {/* Admin action bar */}
@@ -209,6 +276,55 @@ export function NewsPage() {
                 </div>
               </div>
             ))}
+
+            {/* Pagination Controls */}
+            {paginated.totalPages > 0 && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16, marginTop: 32, marginBottom: 16 }}>
+                <button
+                  disabled={page === 1}
+                  onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 16px",
+                    borderRadius: 8,
+                    border: "1px solid #ddd",
+                    backgroundColor: page === 1 ? "#fafafa" : "white",
+                    color: page === 1 ? "#aaa" : GREEN,
+                    cursor: page === 1 ? "not-allowed" : "pointer",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    transition: "all 0.2s"
+                  }}
+                >
+                  <ChevronLeft size={16} /> Previous
+                </button>
+                <span style={{ fontSize: 14, color: "#666", fontWeight: 600 }}>
+                  Page {page} of {paginated.totalPages}
+                </span>
+                <button
+                  disabled={!paginated.hasMore}
+                  onClick={() => setPage((p) => Math.min(p + 1, paginated.totalPages))}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 16px",
+                    borderRadius: 8,
+                    border: "1px solid #ddd",
+                    backgroundColor: !paginated.hasMore ? "#fafafa" : "white",
+                    color: !paginated.hasMore ? "#aaa" : GREEN,
+                    cursor: !paginated.hasMore ? "not-allowed" : "pointer",
+                    fontSize: 14,
+                    fontWeight: 600,
+                    transition: "all 0.2s"
+                  }}
+                >
+                  Next <ChevronRight size={16} />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Sidebar */}

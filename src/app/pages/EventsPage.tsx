@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "react-router";
 import { PageHeader } from "../components/PageHeader";
 import { useAdmin } from "../context/AdminContext";
-import { Plus, Trash2, X, Calendar, MapPin, Clock, Edit2, Eye, EyeOff, CheckCircle, XCircle } from "lucide-react";
-import { getEvents, saveEvents, EventItem, statusColors, ContentStatus } from "../lib/contentStore";
+import { Plus, Trash2, X, Calendar, MapPin, Clock, Edit2, Eye, EyeOff, CheckCircle, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { getEvents, saveEvents, EventItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
+import { MultiImageUpload } from "../components/ui/MultiImageUpload";
+import { RichTextEditor } from "../components/ui/RichTextEditor";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -11,7 +14,7 @@ const categories = ["All", "Meeting", "Welfare", "Election", "Education", "Conve
 const categoryColors: Record<string, string> = { Meeting: GREEN, Welfare: "#2e7d52", Election: GOLD, Education: "#1565c0", Convention: "#6a1b9a" };
 
 const blank = (): Omit<EventItem, "id" | "createdAt" | "updatedAt"> => ({
-  title: "", date: "", time: "", location: "", category: "Meeting", desc: "", status: "draft",
+  title: "", date: "", time: "", location: "", category: "Meeting", desc: "", status: "draft", images: [] as string[],
 });
 
 function StatusBadge({ status }: { status: ContentStatus }) {
@@ -27,6 +30,7 @@ function StatusBadge({ status }: { status: ContentStatus }) {
 }
 
 export function EventsPage() {
+  const location = useLocation();
   const { isAdmin } = useAdmin();
   const [events, setEvents] = useState<EventItem[]>(getEvents);
   const [filter, setFilter] = useState("All");
@@ -35,13 +39,35 @@ export function EventsPage() {
   const [editing, setEditing] = useState<EventItem | null>(null);
   const [form, setForm] = useState(blank());
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const limit = 6;
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, statusFilter]);
+
+  useEffect(() => {
+    if (location.state?.expandEventId) {
+      setTimeout(() => {
+        const el = document.getElementById(`event-item-${location.state.expandEventId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.style.transition = "box-shadow 0.5s ease";
+          el.style.boxShadow = "0 0 0 4px #c8a04a, 0 10px 40px rgba(0,0,0,0.15)";
+          setTimeout(() => {
+            el.style.boxShadow = "0 2px 14px rgba(0,0,0,0.07)";
+          }, 2000);
+        }
+      }, 300);
+    }
+  }, [location.state, events]);
 
   const persist = (updated: EventItem[]) => { setEvents(updated); saveEvents(updated); };
 
   const openAdd = () => { setEditing(null); setForm(blank()); setError(""); setShowForm(true); };
   const openEdit = (item: EventItem) => {
     setEditing(item);
-    setForm({ title: item.title, date: item.date, time: item.time, location: item.location, category: item.category, desc: item.desc, status: item.status });
+    setForm({ title: item.title, date: item.date, time: item.time, location: item.location, category: item.category, desc: item.desc, status: item.status, images: item.images || [] });
     setError(""); setShowForm(true);
   };
 
@@ -66,9 +92,11 @@ export function EventsPage() {
     .filter((e) => isAdmin ? (statusFilter === "all" || e.status === statusFilter) : e.status === "published")
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
+  const paginated = paginateData(visible, page, limit);
+
   return (
     <div>
-      <PageHeader title="Events" subtitle="Upcoming and past events of Anjuman-e-Araian" breadcrumb={["Home", "News & Events", "Events"]} />
+      <PageHeader title="Events" subtitle="Upcoming and past events of Anjuman-e-Araian" breadcrumb={["Home", "News and Events", "Events"]} />
       <section style={{ maxWidth: 1100, margin: "0 auto", padding: "56px 24px" }}>
 
         {/* Toolbar */}
@@ -145,8 +173,15 @@ export function EventsPage() {
 
               <div style={{ marginBottom: 24 }}>
                 <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Description</label>
-                <textarea rows={4} value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} placeholder="Event details..."
-                  style={{ width: "100%", padding: "10px 14px", border: `1px solid rgba(26,77,46,0.25)`, borderRadius: 7, fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "'Lato', sans-serif" }} />
+                <RichTextEditor value={form.desc} onChange={(v) => setForm((f) => ({ ...f, desc: v }))} placeholder="Event details..." />
+              </div>
+
+              <div style={{ marginBottom: 24 }}>
+                <MultiImageUpload
+                  label="Event Images"
+                  images={form.images || []}
+                  onChange={(imgs) => setForm((f) => ({ ...f, images: imgs }))}
+                />
               </div>
 
               <div style={{ display: "flex", gap: 12 }}>
@@ -161,15 +196,15 @@ export function EventsPage() {
           </div>
         )}
 
-        {visible.length === 0 && <div style={{ textAlign: "center", padding: "64px 0", color: "#999", fontSize: 15 }}>No events found for this filter.</div>}
+        {paginated.data.length === 0 && <div style={{ textAlign: "center", padding: "64px 0", color: "#999", fontSize: 15 }}>No events found for this filter.</div>}
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 24 }} className="events-grid">
-          {visible.map((ev) => {
+          {paginated.data.map((ev) => {
             const d = new Date(ev.date);
             const isPast = d < new Date();
             const bg = isPast ? "#888" : (categoryColors[ev.category] ?? GREEN);
             return (
-              <div key={ev.id} style={{ backgroundColor: "white", borderRadius: 12, boxShadow: "0 2px 14px rgba(0,0,0,0.07)", border: `1px solid rgba(26,77,46,0.08)`, overflow: "hidden", opacity: isPast && !isAdmin ? 0.7 : 1 }}>
+              <div id={`event-item-${ev.id}`} key={ev.id} style={{ backgroundColor: "white", borderRadius: 12, boxShadow: "0 2px 14px rgba(0,0,0,0.07)", border: `1px solid rgba(26,77,46,0.08)`, overflow: "hidden", opacity: isPast && !isAdmin ? 0.7 : 1 }}>
                 <div style={{ backgroundColor: bg, padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                     <div style={{ backgroundColor: GOLD, borderRadius: 8, padding: "6px 14px", textAlign: "center", flexShrink: 0 }}>
@@ -191,7 +226,12 @@ export function EventsPage() {
                     <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Clock size={13} color={GOLD} /> {ev.time || "TBD"}</span>
                     <span style={{ display: "flex", alignItems: "center", gap: 5 }}><MapPin size={13} color={GOLD} /> {ev.location}</span>
                   </div>
-                  {ev.desc && <p style={{ color: "#555", fontSize: 13, lineHeight: 1.8, margin: 0 }}>{ev.desc}</p>}
+                  {ev.images && ev.images.length > 0 && (
+                    <div style={{ marginBottom: 14, borderRadius: 8, overflow: "hidden", height: 160 }}>
+                      <img src={ev.images[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    </div>
+                  )}
+                  {ev.desc && <div style={{ color: "#555", fontSize: 13, lineHeight: 1.8, margin: 0 }} dangerouslySetInnerHTML={{ __html: ev.desc }} />}
                   {isPast && <span style={{ display: "inline-block", marginTop: 10, backgroundColor: "#f5f5f5", color: "#888", fontSize: 11, padding: "3px 10px", borderRadius: 8, fontWeight: 600 }}>Past Event</span>}
 
                   {/* Admin actions */}
@@ -210,6 +250,20 @@ export function EventsPage() {
             );
           })}
         </div>
+
+        {paginated.totalPages > 0 && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 32, fontFamily: "'Poppins', sans-serif" }}>
+            <span style={{ fontSize: 13, color: "#666" }}>Showing page {page} of {paginated.totalPages}</span>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button disabled={page === 1} onClick={() => setPage((p) => Math.max(p - 1, 1))} style={actionBtn(GREEN, page === 1)}>
+                <ChevronLeft size={16} /> Prev
+              </button>
+              <button disabled={!paginated.hasMore} onClick={() => setPage((p) => Math.min(p + 1, paginated.totalPages))} style={actionBtn(GREEN, !paginated.hasMore)}>
+                Next <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
       </section>
       <style>{`@media (max-width: 700px) { .events-grid { grid-template-columns: 1fr !important; } }`}</style>
     </div>

@@ -20,9 +20,12 @@ export interface MatrimonialProfile {
   createdAt: string;
   updatedAt: string;
   adminNote?: string;
+  showOnPortal?: boolean;
+  isFeatured?: boolean;
+  packageId: string;
 }
 
-const MATRIMONIAL_STORE_KEY = "araian_matrimonials_v1";
+const MATRIMONIAL_STORE_KEY = "araian_matrimonials_v2";
 
 export function getMatrimonials(): MatrimonialProfile[] {
   try {
@@ -59,6 +62,9 @@ function getMockMatrimonials(): MatrimonialProfile[] {
       paymentProofUrl: "",
       status: "approved",
       paymentStatus: "verified",
+      packageId: "mp2",
+      isFeatured: true,
+      showOnPortal: true,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     }

@@ -93,7 +93,7 @@ function MenubarItem({
   inset,
   variant = "default",
   ...props
-}: React.ComponentProps<typeof MenubarPrimitive.Item> & {
+}: React.ComponentProps<typeof MenubarPrimitive.Item> and {
   inset?: boolean;
   variant?: "default" | "destructive";
 }) {
@@ -165,7 +165,7 @@ function MenubarLabel({
   className,
   inset,
   ...props
-}: React.ComponentProps<typeof MenubarPrimitive.Label> & {
+}: React.ComponentProps<typeof MenubarPrimitive.Label> and {
   inset?: boolean;
 }) {
   return (
@@ -221,7 +221,7 @@ function MenubarSubTrigger({
   inset,
   children,
   ...props
-}: React.ComponentProps<typeof MenubarPrimitive.SubTrigger> & {
+}: React.ComponentProps<typeof MenubarPrimitive.SubTrigger> and {
   inset?: boolean;
 }) {
   return (

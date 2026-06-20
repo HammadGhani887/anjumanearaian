@@ -1,12 +1,13 @@
 import { Link } from "react-router";
-import { Facebook, Twitter, Youtube, Phone, Mail, MapPin, ArrowRight } from "lucide-react";
+import { Facebook, Twitter, Youtube, Instagram, Linkedin, Phone, Mail, MapPin, ArrowRight } from "lucide-react";
+import { getSiteSettings } from "../lib/settingsStore";
 
 const quickLinks = [
   { label: "About Us", to: "/about" },
-  { label: "Vision & Mission", to: "/vision-mission" },
+  { label: "Vision and Mission", to: "/vision-mission" },
   { label: "History", to: "/history" },
   { label: "Constitution", to: "/constitution" },
-  { label: "News & Announcements", to: "/news" },
+  { label: "News and Announcements", to: "/news" },
   { label: "Events", to: "/events" },
   { label: "Media Gallery", to: "/media" },
   { label: "Contact Us", to: "/contact" },
@@ -15,7 +16,7 @@ const quickLinks = [
 const leadership = [
   { label: "President's Message", to: "/president-message" },
   { label: "General Secretary", to: "/secretary-message" },
-  { label: "Founders & Patrons", to: "/founders" },
+  { label: "Founders and Patrons", to: "/founders" },
   { label: "Ex-Presidents", to: "/ex-presidents" },
   { label: "Cabinet Members", to: "/cabinet" },
   { label: "Executive Members", to: "/executive-members" },
@@ -24,6 +25,7 @@ const leadership = [
 ];
 
 export function Footer() {
+  const settings = getSiteSettings();
   return (
     <footer style={{ fontFamily: "'Poppins', sans-serif" }}>
       <div style={{ backgroundColor: "#0d2e1a", padding: "56px 24px 32px" }}>
@@ -43,25 +45,30 @@ export function Footer() {
               Dedicated to the welfare, unity, and progress of the Araian community since Pakistan's independence in 1947.
             </p>
             <div style={{ display: "flex", gap: 10, marginBottom: 24 }}>
-              {[Facebook, Twitter, Youtube].map((Icon, i) => (
-                <a key={i} href="#" style={{ width: 34, height: 34, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)", textDecoration: "none" }}>
-                  <Icon size={15} />
-                </a>
-              ))}
+              {settings.facebookUrl && <a href={settings.facebookUrl} target="_blank" rel="noreferrer" style={{ width: 34, height: 34, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)", textDecoration: "none" }}><Facebook size={15} /></a>}
+              {settings.twitterUrl && <a href={settings.twitterUrl} target="_blank" rel="noreferrer" style={{ width: 34, height: 34, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)", textDecoration: "none" }}><Twitter size={15} /></a>}
+              {settings.instagramUrl && <a href={settings.instagramUrl} target="_blank" rel="noreferrer" style={{ width: 34, height: 34, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)", textDecoration: "none" }}><Instagram size={15} /></a>}
+              {settings.linkedinUrl && <a href={settings.linkedinUrl} target="_blank" rel="noreferrer" style={{ width: 34, height: 34, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center", color: "rgba(255,255,255,0.6)", textDecoration: "none" }}><Linkedin size={15} /></a>}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <MapPin size={13} color="#c8a04a" />
-                <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>12 Temple Road, Lahore, Pakistan</span>
-              </div>
-              <a href="tel:+924212345678" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
-                <Phone size={13} color="#c8a04a" />
-                <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>+92 42 1234 5678</span>
-              </a>
-              <a href="mailto:info@anjumanearaian.org" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
-                <Mail size={13} color="#c8a04a" />
-                <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>info@anjumanearaian.org</span>
-              </a>
+              {settings.address && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <MapPin size={13} color="#c8a04a" />
+                  <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>{settings.address}</span>
+                </div>
+              )}
+              {settings.contactPhone && (
+                <a href={`tel:${settings.contactPhone}`} style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
+                  <Phone size={13} color="#c8a04a" />
+                  <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>{settings.contactPhone}</span>
+                </a>
+              )}
+              {settings.contactEmail && (
+                <a href={`mailto:${settings.contactEmail}`} style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
+                  <Mail size={13} color="#c8a04a" />
+                  <span style={{ color: "rgba(255,255,255,0.6)", fontSize: 13 }}>{settings.contactEmail}</span>
+                </a>
+              )}
             </div>
           </div>
 

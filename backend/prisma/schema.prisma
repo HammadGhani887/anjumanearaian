@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Admin {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+}
+
+model Member {
+  id               String       @id @default(uuid())
+  memberNo         String       @unique
+  fullName         String
+  fatherName       String
+  cnic             String
+  dob              String
+  gender           String
+  bloodGroup       String
+  email            String
+  phone            String
+  whatsapp         String
+  whatsappPublic   Boolean      @default(false)
+  address          String
+  city             String
+  district         String
+  province         String
+  occupation       String
+  education        String
+  membershipType   String
+  password         String
+  familyInfoPublic Boolean      @default(false)
+  status           String       @default("pending")
+  visibility       String       @default("private")
+  photoUrl         String?
+  cnicFrontUrl     String?
+  cnicBackUrl      String?
+  additionalPhotos String?      // Stored as JSON string
+  adminNote        String?
+  rejectionReason  String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  approvedAt       DateTime?
+
+  familyInfo       FamilyInfo?
+}
+
+model FamilyInfo {
+  id                     String  @id @default(uuid())
+  memberId               String  @unique
+  member                 Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  fatherName             String?
+  familyBranch           String?
+  spouseName             String?
+  childrenCount          String?
+  childrenDetails        String?
+  familyContactName      String?
+  familyContactNumber    String?
+  familyCity             String?
+  emergencyContactName   String?
+  emergencyContactNumber String?
+  emergencyRelationship  String?
+}
+
+model Business {
+  id                 String   @id @default(uuid())
+  businessName       String
+  ownerName          String
+  category           String
+  city               String
+  address            String
+  phone              String
+  whatsapp           String
+  email              String
+  website            String
+  socialLinks        String
+  productsServices   String
+  discountOffer      String
+  description        String
+  sponsorshipPackage String
+  logoUrl            String?
+  paymentProofUrl    String?
+  additionalPhotos   String?  // Stored as JSON string
+  status             String   @default("pending")
+  paymentStatus      String   @default("pending")
+  adminNote          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Matrimonial {
+  id               String   @id @default(uuid())
+  name             String
+  gender           String
+  age              String
+  city             String
+  education        String
+  profession       String
+  familyBackground String
+  requirements     String
+  contact          String
+  photoUrl         String?
+  additionalPhotos String?  // JSON string
+  paymentProofUrl  String?
+  status           String   @default("pending")
+  paymentStatus    String   @default("pending")
+  adminNote        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Content {
+  id        String   @id @default(uuid())
+  type      String   // "news" or "event"
+  title     String
+  body      String
+  date      String
+  time      String?
+  location  String?
+  category  String
+  status    String   @default("draft")
+  images    String?  // JSON string
+  createdAt DateTime @default(now())
+}
+
+model Media {
+  id        String   @id @default(uuid())
+  type      String   // "photo" or "video"
+  title     String
+  caption   String?
+  date      String
+  url       String
+  createdAt DateTime @default(now())
+}
+
+model OverseasChapter {
+  id          String   @id @default(uuid())
+  country     String
+  flag        String
+  city        String
+  established String
+  coordinator String
+  phone       String
+  email       String
+  members     Int      @default(0)
+}
+
+model LeadershipProfile {
+  id       String @id @default(uuid())
+  name     String
+  role     String
+  tier     Int    @default(2)
+  city     String
+  category String @default("cabinet")
+}
+
+model LeadershipMessage {
+  id    String @id @default(uuid())
+  type  String @unique // "president" or "secretary"
+  name  String
+  body  String
+}
+
+model SiteSettings {
+  id             String @id @default("settings")
+  whatsappNumber String
+  contactEmail   String
+  contactPhone   String
+  address        String
+  facebookUrl    String
+  twitterUrl     String
+  instagramUrl   String
+  linkedinUrl    String
+}
