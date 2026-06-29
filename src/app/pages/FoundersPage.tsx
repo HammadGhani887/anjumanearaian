@@ -1,11 +1,21 @@
 import { PageHeader } from "../components/PageHeader";
-import { getLeadershipProfiles } from "../lib/leadershipStore";
+import { fetchLeadershipProfiles, LeadershipProfile } from "../lib/leadershipStore";
+import { useState, useEffect } from "react";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
 export function FoundersPage() {
-  const allFounders = getLeadershipProfiles().filter(p => p.category === "founder");
+  const [allFounders, setAllFounders] = useState<LeadershipProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLeadershipProfiles().then(res => {
+      setAllFounders(res.filter(p => p.category === "founder"));
+      setLoading(false);
+    });
+  }, []);
+
   const founders = allFounders.filter(f => !f.role.toLowerCase().includes("patron"));
   const patrons = allFounders.filter(f => f.role.toLowerCase().includes("patron"));
 

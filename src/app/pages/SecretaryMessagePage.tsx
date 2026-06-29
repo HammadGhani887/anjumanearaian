@@ -1,11 +1,22 @@
 import { PageHeader } from "../components/PageHeader";
-import { getSecretaryMessage } from "../lib/leadershipStore";
+import { fetchLeadershipMessages, LeadershipMessageData } from "../lib/leadershipStore";
+import { useState, useEffect } from "react";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
 export function SecretaryMessagePage() {
-  const msg = getSecretaryMessage();
+  const [msg, setMsg] = useState<LeadershipMessageData | null>(null);
+
+  useEffect(() => {
+    fetchLeadershipMessages().then(msgs => {
+      const sMsg = msgs.find(m => m.type === "secretary");
+      if (sMsg) setMsg(sMsg);
+    });
+  }, []);
+
+  if (!msg) return <div style={{ padding: "100px 0", textAlign: "center" }}>Loading...</div>;
+
   return (
     <div>
       <PageHeader title="General Secretary" subtitle="Profile and Message from the General Secretary" breadcrumb={["Home", "Leadership", "General Secretary"]} />

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PageHeader } from "../components/PageHeader";
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle } from "lucide-react";
-import { getMessages, saveMessages } from "../lib/messageStore";
+import { createMessage } from "../lib/messageStore";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -19,25 +19,24 @@ export function ContactPage() {
   const [form, setForm] = useState(blank);
   const [sent, setSent] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const messages = getMessages();
-    saveMessages([{
-      id: Date.now().toString(),
-      type: "contact",
-      name: form.name,
-      email: form.email,
-      phone: form.phone,
-      message: `Subject: ${form.subject}\n\n${form.message}`,
-      status: "unread",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }, ...messages]);
-
-    setSent(true);
-    setForm(blank);
-    setTimeout(() => setSent(false), 5000);
+    try {
+      await createMessage({
+        type: "contact",
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        message: `Subject: ${form.subject}\n\n${form.message}`,
+      });
+      setSent(true);
+      setForm(blank);
+      setTimeout(() => setSent(false), 5000);
+    } catch (err) {
+      console.error("Failed to send message", err);
+      alert("Failed to send message. Please try again.");
+    }
   };
 
   return (

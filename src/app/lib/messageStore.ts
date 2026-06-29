@@ -1,3 +1,5 @@
+import { apiClient } from "./apiClient";
+
 export type MessageType = "contact" | "forgot_password";
 export type MessageStatus = "unread" | "resolved";
 
@@ -13,41 +15,40 @@ export interface MessageRequest {
   updatedAt: string;
 }
 
-const now = () => new Date().toISOString();
-
-export const defaultMessages: MessageRequest[] = [
-  {
-    id: "1",
-    type: "contact",
-    name: "Ahmed Raza",
-    email: "ahmed.raza@example.com",
-    phone: "03001234567",
-    message: "I want to know more about the scholarship process for 2026.",
-    status: "unread",
-    createdAt: now(),
-    updatedAt: now(),
-  },
-  {
-    id: "2",
-    type: "forgot_password",
-    name: "Usman Ali",
-    email: "usman.ali@example.com",
-    message: "I forgot my portal password and cannot login.",
-    status: "unread",
-    createdAt: now(),
-    updatedAt: now(),
-  }
-];
-
-export function getMessages(): MessageRequest[] {
-  try {
-    const items: MessageRequest[] = JSON.parse(localStorage.getItem("araian_messages_v1") || "null") ?? defaultMessages;
-    return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  } catch {
-    return defaultMessages.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }
+export async function fetchAllMessages(page: number = 1, limit: number = 20, dateFilter?: string, startDate?: string, endDate?: string) {
+  let url = `/messages?page=${page}&limit=${limit}`;
+  if (dateFilter && dateFilter !== "all") url += `&filter=${dateFilter}`;
+  if (startDate) url += `&startDate=${startDate}`;
+  if (endDate) url += `&endDate=${endDate}`;
+  
+  const res = (await apiClient(url)) as any;
+  return {
+    data: res.messages as MessageRequest[],
+    total: res.pagination.total,
+    totalPages: res.pagination.totalPages,
+  };
 }
 
-export function saveMessages(items: MessageRequest[]) {
-  localStorage.setItem("araian_messages_v1", JSON.stringify(items));
+export async function createMessage(data: Omit<MessageRequest, "id" | "createdAt" | "updatedAt" | "status">) {
+  return apiClient("/messages", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
 }
+
+export async function updateMessageStatus(id: string, status: MessageStatus) {
+  return apiClient(`/messages/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function deleteMessage(id: string) {
+  return apiClient(`/messages/${id}`, {
+    method: "DELETE",
+  });
+}
+
+// Deprecated fallback methods to prevent frontend crashes before full update
+export function getMessages(): MessageRequest[] { return []; }
+export function saveMessages(items: MessageRequest[]) {}

@@ -67,11 +67,37 @@ const defaultSettings: SiteSettings = {
   ]
 };
 
+let cachedSettings: SiteSettings = defaultSettings;
+
+import { apiClient } from "./apiClient";
+
+export async function fetchSiteSettings(): Promise<SiteSettings> {
+  try {
+    const data = await apiClient("/settings") as any;
+    if (!data.paymentMethods) data.paymentMethods = defaultSettings.paymentMethods;
+    if (!data.membershipTiers) data.membershipTiers = defaultSettings.membershipTiers;
+    if (!data.matrimonialPackages) data.matrimonialPackages = defaultSettings.matrimonialPackages;
+    cachedSettings = data as SiteSettings;
+    return cachedSettings;
+  } catch (e) {
+    console.error("Failed to fetch settings:", e);
+    return cachedSettings;
+  }
+}
+
+export async function updateSiteSettings(settings: Partial<SiteSettings>): Promise<SiteSettings> {
+  const data = await apiClient("/settings", {
+    method: "PUT",
+    body: JSON.stringify(settings),
+  }) as SiteSettings;
+  cachedSettings = { ...cachedSettings, ...data };
+  return cachedSettings;
+}
+
 export function getSiteSettings(): SiteSettings {
-  try { return JSON.parse(localStorage.getItem("araian_settings_v1") || "null") ?? defaultSettings; }
-  catch { return defaultSettings; }
+  return cachedSettings;
 }
 
 export function saveSiteSettings(settings: SiteSettings) {
-  localStorage.setItem("araian_settings_v1", JSON.stringify(settings));
+  cachedSettings = settings;
 }

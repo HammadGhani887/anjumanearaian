@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import { PageHeader } from "../components/PageHeader";
-import { getBusinesses, businessCategories, sponsorshipPackages, Business } from "../lib/businessStore";
+import { fetchAllBusinesses, businessCategories, sponsorshipPackages, Business } from "../lib/businessStore";
 import { Search, MapPin, Phone, Globe, Briefcase, Award, ArrowRight, X } from "lucide-react";
 
 const GREEN = "#1a4d2e";
@@ -13,7 +13,15 @@ export function BusinessPage() {
   const [selectedCity, setSelectedCity] = useState("");
   const [viewingBusiness, setViewingBusiness] = useState<Business | null>(null);
 
-  const businesses = getBusinesses().filter((b) => b.status === "approved");
+  const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAllBusinesses(1, 100, false).then(res => {
+      setBusinesses(res.data);
+      setLoading(false);
+    });
+  }, []);
 
   // Get list of unique cities for filters
   const cities = Array.from(new Set(businesses.map((b) => b.city))).filter(Boolean);
@@ -190,7 +198,9 @@ export function BusinessPage() {
         </div>
 
         {/* Directory Listings */}
-        {sorted.length === 0 ? (
+        {loading ? (
+          <div style={{ textAlign: "center", padding: "64px 24px", color: "#888" }}>Loading businesses...</div>
+        ) : sorted.length === 0 ? (
           <div style={{ textAlign: "center", padding: "64px 24px", backgroundColor: "#fafafa", borderRadius: 12 }}>
             <Briefcase size={48} color="#ccc" style={{ marginBottom: 16 }} />
             <h4 style={{ color: "#333", fontSize: 18, fontWeight: 600, margin: "0 0 8px 0" }}>No Businesses Found</h4>

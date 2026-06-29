@@ -47,7 +47,9 @@ export interface Member {
   familyInfoPublic: boolean;
   // Status
   status: MemberStatus;
-  visibility: MemberVisibility;
+  visibility: MemberVisibility; // Keep for legacy
+  showOnWeb: boolean;
+  showOnPortal: boolean;
   isFeatured?: boolean;
   isFeaturedPortal?: boolean;
   // Documents (base64)
@@ -64,9 +66,6 @@ export interface Member {
   adminNote: string;
 }
 
-const STORE_KEY = "araian_members_v1";
-const SESSION_KEY = "araian_member_session";
-
 export const blankFamily = (): FamilyInfo => ({
   fatherName: "",
   familyBranch: "",
@@ -81,102 +80,6 @@ export const blankFamily = (): FamilyInfo => ({
   emergencyRelationship: "",
 });
 
-export const defaultMembers: Member[] = [
-  {
-    id: "m_demo",
-    memberNo: "ARA-2026-00001",
-    fullName: "Chaudhry Muhammad Ali",
-    fatherName: "Chaudhry Muhammad Rafiq",
-    cnic: "33102-1234567-1",
-    dob: "1990-01-01",
-    gender: "Male",
-    bloodGroup: "O+",
-    email: "demo@example.com",
-    phone: "0300-8655522",
-    whatsapp: "0300-8655522",
-    whatsappPublic: true,
-    address: "Main Commercial Area, Peoples Colony No. 1",
-    city: "Faisalabad",
-    district: "Faisalabad",
-    province: "Punjab",
-    occupation: "Business",
-    education: "Master's",
-    membershipType: "life",
-    password: "password123",
-    family: {
-      fatherName: "Chaudhry Muhammad Rafiq",
-      familyBranch: "Chaudhry",
-      spouseName: "Ayesha Ali",
-      childrenCount: "2",
-      childrenDetails: "Ahmad (6), Fatima (4)",
-      familyContactName: "Chaudhry Muhammad Rafiq",
-      familyContactNumber: "0300-8655522",
-      familyCity: "Faisalabad",
-      emergencyContactName: "Chaudhry Muhammad Rafiq",
-      emergencyContactNumber: "0300-8655522",
-      emergencyRelationship: "Father"
-    },
-    familyInfoPublic: true,
-    status: "approved",
-    visibility: "public",
-    isFeatured: false,
-    photoUrl: "",
-    cnicFrontUrl: "",
-    cnicBackUrl: "",
-    additionalPhotos: [],
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    approvedAt: new Date().toISOString(),
-    rejectionReason: "",
-    adminNote: ""
-  }
-];
-
-export function getMembers(): Member[] {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (Array.isArray(data) && data.length > 0) return data;
-  } catch {}
-  return defaultMembers;
-}
-
-export function saveMembers(members: Member[]) {
-  localStorage.setItem(STORE_KEY, JSON.stringify(members));
-}
-
-// Background sync from the backend to localStorage
-export async function syncMembersFromServer() {
-  try {
-    const res = await fetch("/api/members");
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data)) {
-        saveMembers(data);
-      }
-    }
-  } catch (e) {
-    console.error("Failed to sync members from server", e);
-  }
-}
-
-export function generateMemberNo(): string {
-  const members = getMembers();
-  const seq = members.filter((m) => m.memberNo).length + 1;
-  return `ARA-${new Date().getFullYear()}-${String(seq).padStart(5, "0")}`;
-}
-
-export function getMemberSession(): string | null {
-  return sessionStorage.getItem(SESSION_KEY);
-}
-export function setMemberSession(id: string) { sessionStorage.setItem(SESSION_KEY, id); }
-export function clearMemberSession() { sessionStorage.removeItem(SESSION_KEY); }
-
-export function getLoggedInMember(): Member | null {
-  const id = getMemberSession();
-  if (!id) return null;
-  return getMembers().find((m) => m.id === id) ?? null;
-}
-
 export const provinces = ["Punjab", "Sindh", "KPK", "Balochistan", "Azad Kashmir", "Gilgit-Baltistan", "Federal"];
 export const bloodGroups = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
 export const educationLevels = ["Matric", "Intermediate", "Bachelor's", "Master's", "PhD", "Other"];
@@ -189,4 +92,36 @@ export const statusColors: Record<MemberStatus, { bg: string; text: string; labe
   rejected: { bg: "#fee2e2", text: "#b91c1c", label: "Rejected" },
   inactive: { bg: "#f3f4f6", text: "#6b7280", label: "Inactive" },
 };
+
+import { apiClient } from "./apiClient";
+
+export async function fetchAllMembers(page: number = 1, limit: number = 10) {
+  try {
+    const data = await apiClient<any>(`/members?page=${page}&limit=${limit}`);
+    return { data: data.members || [], total: data.pagination?.total || 0 };
+  } catch (e) {
+    console.error("Failed to fetch members", e);
+    return { data: [], total: 0 };
+  }
+}
+
+export async function updateMemberStatus(id: string, status: MemberStatus, rejectionReason?: string, adminNote?: string) {
+  await apiClient(`/members/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, rejectionReason, adminNote })
+  });
+}
+
+export async function updateMember(id: string, partial: Partial<Member>) {
+  await apiClient(`/members/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(partial)
+  });
+}
+
+export async function deleteMember(id: string) {
+  await apiClient(`/members/${id}`, {
+    method: "DELETE"
+  });
+}
 

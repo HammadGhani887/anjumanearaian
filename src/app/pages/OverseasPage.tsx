@@ -1,16 +1,38 @@
 import { PageHeader } from "../components/PageHeader";
 import { Globe, Phone, Mail } from "lucide-react";
-import { getOverseasChapters } from "../lib/overseasStore";
-import { getMembers } from "../lib/memberStore";
+import { useState, useEffect } from "react";
+import { fetchOverseasChapters, OverseasChapter } from "../lib/overseasStore";
+import { fetchAllMembers, Member } from "../lib/memberStore";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
 export function OverseasPage() {
-  const chapters = getOverseasChapters();
-  const totalOverseas = chapters.reduce((s, c) => s + (Number(c.members) || 0), 0);
+  const [chapters, setChapters] = useState<OverseasChapter[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [overseasMembers, setOverseasMembers] = useState<Member[]>([]);
   
-  const overseasMembers = getMembers().filter(m => m.status === "approved" && m.membershipType === "overseas");
+  useEffect(() => {
+    let isMounted = true;
+    Promise.all([
+      fetchOverseasChapters(),
+      fetchAllMembers(1, 100)
+    ]).then(([chaps, membersRes]) => {
+      if (isMounted) {
+        setChapters(chaps);
+        const overseas = membersRes.data.filter((m: Member) => m.status === "approved" && m.membershipType === "overseas");
+        setOverseasMembers(overseas);
+        setLoading(false);
+      }
+    }).catch(err => {
+      console.error("Failed to load overseas data", err);
+      if (isMounted) setLoading(false);
+    });
+    
+    return () => { isMounted = false; };
+  }, []);
+  
+  const totalOverseas = chapters.reduce((s, c) => s + (Number(c.members) || 0), 0);
   
   return (
     <div>

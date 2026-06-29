@@ -6,23 +6,41 @@ import { Plus, Trash2, X, Image, Play, ChevronLeft, ChevronRight } from "lucide-
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
-import { getMediaGallery, MediaItem } from "../lib/mediaStore";
-import { paginateData } from "../lib/contentStore";
+import { fetchMediaGallery, MediaItem } from "../lib/mediaStore";
 
 export function MediaPage() {
   const { isAdmin } = useAdmin();
-  const items = getMediaGallery();
+  const [items, setItems] = useState<MediaItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const [filterType, setFilterType] = useState<"all" | "photo" | "video">("all");
   const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const limit = 8;
 
   useEffect(() => {
     setPage(1);
   }, [filterType]);
 
-  const visible = filterType === "all" ? items : items.filter((i) => i.type === filterType);
-  const paginated = paginateData(visible, page, limit);
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+    fetchMediaGallery(page, limit, filterType === "all" ? undefined : filterType)
+      .then(res => {
+        if (isMounted) {
+          setItems(res.data);
+          setTotalPages(res.totalPages);
+          setHasMore(res.hasMore);
+        }
+      })
+      .catch(err => console.error("Failed to load media", err))
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => { isMounted = false; };
+  }, [page, filterType]);
+
   const lightboxItem = items.find((i) => i.id === lightbox);
 
   return (
@@ -50,34 +68,37 @@ export function MediaPage() {
         )}
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }} className="media-grid">
-          {paginated.data.map((item) => (
-            <div key={item.id} style={{ borderRadius: 10, overflow: "hidden", cursor: "pointer", boxShadow: "0 2px 12px rgba(0,0,0,0.08)", position: "relative" }} className="media-card" onClick={() => setLightbox(item.id)}>
-              <div style={{ height: 180, overflow: "hidden", position: "relative" }}>
-                <img src={item.url} alt={item.caption} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transition: "transform 0.4s ease" }} className="media-img" />
-                {item.type === "video" && (
-                  <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" }}>
-                    <Play size={36} color="white" fill="white" />
-                  </div>
-                )}
+          {loading ? (
+            <div style={{ gridColumn: "1 / -1", textAlign: "center", padding: "48px 0", color: "#666" }}>Loading media...</div>
+          ) : (
+            items.map((item) => (
+              <div key={item.id} style={{ borderRadius: 10, overflow: "hidden", cursor: "pointer", boxShadow: "0 2px 12px rgba(0,0,0,0.08)", position: "relative" }} className="media-card" onClick={() => setLightbox(item.id)}>
+                <div style={{ height: 180, overflow: "hidden", position: "relative" }}>
+                  <img src={item.url} alt={item.caption} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", transition: "transform 0.4s ease" }} className="media-img" />
+                  {item.type === "video" && (
+                    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.3)" }}>
+                      <Play size={36} color="white" fill="white" />
+                    </div>
+                  )}
+                </div>
+                <div style={{ padding: "10px 12px", backgroundColor: "white" }}>
+                  <p style={{ color: GREEN, fontSize: 12, fontWeight: 600, lineHeight: 1.4 }}>{item.title}</p>
+                  <p style={{ color: "#aaa", fontSize: 11, marginTop: 2 }}>{new Date(item.date).toLocaleDateString()}</p>
+                </div>
               </div>
-              <div style={{ padding: "10px 12px", backgroundColor: "white" }}>
-                <p style={{ color: GREEN, fontSize: 12, fontWeight: 600, lineHeight: 1.4 }}>{item.title}</p>
-                <p style={{ color: "#aaa", fontSize: 11, marginTop: 2 }}>{new Date(item.date).toLocaleDateString()}</p>
-              </div>
-
-            </div>
-          ))}
+            ))
+          )}
         </div>
-        {paginated.data.length === 0 && <div style={{ textAlign: "center", color: "#999", padding: "48px 0" }}>No media items found.</div>}
+        {!loading && items.length === 0 && <div style={{ textAlign: "center", color: "#999", padding: "48px 0" }}>No media items found.</div>}
 
-        {paginated.totalPages > 0 && (
+        {totalPages > 0 && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 32, fontFamily: "'Poppins', sans-serif" }}>
-            <span style={{ fontSize: 13, color: "#666" }}>Showing page {page} of {paginated.totalPages}</span>
+            <span style={{ fontSize: 13, color: "#666" }}>Showing page {page} of {totalPages}</span>
             <div style={{ display: "flex", gap: 8 }}>
               <button disabled={page === 1} onClick={() => setPage((p) => Math.max(p - 1, 1))} style={actionBtn(GREEN, page === 1)}>
                 <ChevronLeft size={16} /> Prev
               </button>
-              <button disabled={!paginated.hasMore} onClick={() => setPage((p) => Math.min(p + 1, paginated.totalPages))} style={actionBtn(GREEN, !paginated.hasMore)}>
+              <button disabled={!hasMore} onClick={() => setPage((p) => Math.min(p + 1, totalPages))} style={actionBtn(GREEN, !hasMore)}>
                 Next <ChevronRight size={16} />
               </button>
             </div>

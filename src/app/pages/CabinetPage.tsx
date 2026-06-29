@@ -1,5 +1,6 @@
 import { PageHeader } from "../components/PageHeader";
-import { getLeadershipProfiles } from "../lib/leadershipStore";
+import { fetchLeadershipProfiles, LeadershipProfile } from "../lib/leadershipStore";
+import { useState, useEffect } from "react";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -33,11 +34,19 @@ function HLine({ count }: { count: number }) {
 }
 
 export function CabinetPage() {
-  const cabinet = getLeadershipProfiles().filter(p => p.category === "cabinet");
-  const t0 = cabinet.filter(p => p.tier === 0);
-  const t1 = cabinet.filter(p => p.tier === 1);
-  const t2 = cabinet.filter(p => p.tier === 2);
-  const t3 = cabinet.filter(p => p.tier === 3);
+  const [cabinet, setCabinet] = useState<LeadershipProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLeadershipProfiles().then((res: LeadershipProfile[]) => {
+      setCabinet(res.filter((p: LeadershipProfile) => p.category === "cabinet"));
+      setLoading(false);
+    });
+  }, []);
+  const t0 = cabinet.filter((p: LeadershipProfile) => p.tier === 0);
+  const t1 = cabinet.filter((p: LeadershipProfile) => p.tier === 1);
+  const t2 = cabinet.filter((p: LeadershipProfile) => p.tier === 2);
+  const t3 = cabinet.filter((p: LeadershipProfile) => p.tier === 3);
 
   return (
     <div>
@@ -51,7 +60,7 @@ export function CabinetPage() {
         {t0.length > 0 && (
           <>
             <div style={{ maxWidth: 280, margin: "0 auto" }}>
-              {t0.map(m => <MemberCard key={m.id} name={m.name} role={m.role} city={m.city} tier={0} image={m.image} />)}
+              {t0.map((m: any) => <MemberCard key={m.id} name={m.name} role={m.role} city={m.city} tier={0} image={m.image} />)}
             </div>
             <Connector />
           </>
@@ -60,7 +69,7 @@ export function CabinetPage() {
         {t1.length > 0 && (
           <>
             <div style={{ display: "flex", justifyContent: "center", gap: 32, flexWrap: "wrap", marginBottom: 0 }}>
-              {t1.map(m => (
+              {t1.map((m: any) => (
                 <div key={m.id} style={{ width: 200 }}>
                   <MemberCard name={m.name} role={m.role} city={m.city} tier={1} image={m.image} />
                 </div>
@@ -75,7 +84,7 @@ export function CabinetPage() {
             <div style={{ marginBottom: 8 }}>
               <p style={{ textAlign: "center", color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Vice Presidents / Executives</p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }} className="vp-grid">
-                {t2.map((m) => <MemberCard key={m.id} name={m.name} role={m.role} city={m.city} tier={2} image={m.image} />)}
+                {t2.map((m: any) => <MemberCard key={m.id} name={m.name} role={m.role} city={m.city} tier={2} image={m.image} />)}
               </div>
             </div>
             {t3.length > 0 && <Connector />}
@@ -86,7 +95,7 @@ export function CabinetPage() {
           <div>
             <p style={{ textAlign: "center", color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Secretaries and Members</p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 }} className="sec-grid">
-              {t3.map((m) => <MemberCard key={m.id} name={m.name} role={m.role} city={m.city} tier={2} image={m.image} />)}
+              {t3.map((m: any) => <MemberCard key={m.id} name={m.name} role={m.role} city={m.city} tier={2} image={m.image} />)}
             </div>
           </div>
         )}

@@ -10,17 +10,32 @@ export interface OverseasChapter {
   members: number;
 }
 
-const defaultChapters: OverseasChapter[] = [
-  { id: "1", country: "United Kingdom", flag: "🇬🇧", city: "Birmingham", established: "2005", coordinator: "Ch. Shahid Hussain", phone: "+44 121 000 0000", email: "uk@anjumanearaian.org", members: 3200 },
-  { id: "2", country: "Saudi Arabia", flag: "🇸🇦", city: "Riyadh and Jeddah", established: "2007", coordinator: "Ch. Naveed Ahmad", phone: "+966 50 000 0000", email: "ksa@anjumanearaian.org", members: 8500 },
-  { id: "3", country: "United Arab Emirates", flag: "🇦🇪", city: "Dubai and Abu Dhabi", established: "2008", coordinator: "Ch. Zubair Rafiq", phone: "+971 50 000 0000", email: "uae@anjumanearaian.org", members: 6200 },
-];
+import { apiClient } from "./apiClient";
 
-export function getOverseasChapters(): OverseasChapter[] {
-  try { return JSON.parse(localStorage.getItem("araian_overseas_v1") || "null") ?? defaultChapters; }
-  catch { return defaultChapters; }
+export async function fetchOverseasChapters(): Promise<OverseasChapter[]> {
+  return apiClient("/overseas") as Promise<OverseasChapter[]>;
 }
 
-export function saveOverseasChapters(chapters: OverseasChapter[]) {
-  localStorage.setItem("araian_overseas_v1", JSON.stringify(chapters));
+export async function createOverseasChapter(data: Partial<OverseasChapter> | Partial<OverseasChapter>[]) {
+  return apiClient("/overseas", {
+    method: "POST",
+    body: JSON.stringify(data)
+  });
 }
+
+export async function updateOverseasChapter(id: string, data: Partial<OverseasChapter>) {
+  return apiClient(`/overseas/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data)
+  });
+}
+
+export async function deleteOverseasChapter(id: string) {
+  return apiClient(`/overseas/${id}`, {
+    method: "DELETE"
+  });
+}
+
+// Deprecated local storage methods
+export function getOverseasChapters(): OverseasChapter[] { return []; }
+export function saveOverseasChapters(chapters: OverseasChapter[]) {}

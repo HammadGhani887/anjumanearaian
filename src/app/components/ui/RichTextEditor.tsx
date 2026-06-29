@@ -13,12 +13,11 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
   const editorRef = useRef<HTMLDivElement>(null);
   const [isUrdu, setIsUrdu] = useState(false);
 
-  // Sync value from parent once on mount
   useEffect(() => {
     if (editorRef.current && editorRef.current.innerHTML !== value) {
       editorRef.current.innerHTML = value || "";
     }
-  }, []);
+  }, [value]);
 
   const handleInput = () => {
     if (editorRef.current) {

@@ -1,5 +1,5 @@
-import { useState, useMemo } from "react";
-import { getMembers } from "../lib/memberStore";
+import { useState, useMemo, useEffect } from "react";
+import { fetchAllMembers } from "../lib/memberStore";
 import type { Member } from "../lib/memberStore";
 import { Search, MapPin, Briefcase, Star, X } from "lucide-react";
 
@@ -9,12 +9,12 @@ const GOLD = "#c8a04a";
 export function MemberDirectory({ currentMemberId }: { currentMemberId: string }) {
   const [search, setSearch] = useState("");
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [allMembers, setAllMembers] = useState<Member[]>([]);
 
-  // Fetch only approved public members (or all approved depending on rules).
-  // The rule: they must be approved. If they are private, they shouldn't appear in the directory?
-  // Let's assume visibility "private" hides them from directory.
-  const allMembers = useMemo(() => {
-    return getMembers().filter(m => m.status === "approved" && m.visibility === "public");
+  useEffect(() => {
+    fetchAllMembers(1, 1000).then(res => {
+      setAllMembers(res.data);
+    });
   }, []);
 
   const filteredMembers = useMemo(() => {

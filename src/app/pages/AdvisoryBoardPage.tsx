@@ -1,11 +1,20 @@
 import { PageHeader } from "../components/PageHeader";
-import { getLeadershipProfiles } from "../lib/leadershipStore";
+import { fetchLeadershipProfiles, LeadershipProfile } from "../lib/leadershipStore";
+import { useState, useEffect } from "react";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
 export function AdvisoryBoardPage() {
-  const advisors = getLeadershipProfiles().filter(p => p.category === "advisory");
+  const [advisors, setAdvisors] = useState<LeadershipProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLeadershipProfiles().then(res => {
+      setAdvisors(res.filter(p => p.category === "advisory"));
+      setLoading(false);
+    });
+  }, []);
 
   return (
     <div>

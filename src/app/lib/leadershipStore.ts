@@ -43,15 +43,6 @@ const defaultProfiles: LeadershipProfile[] = [
   { id: "e11", name: "Ch. Imran Butt", role: "President", city: "Lahore", category: "expresident", period: "2017–2024", description: "Doubled the scholarship fund and established the legal aid cell." },
 ];
 
-export function getLeadershipProfiles(): LeadershipProfile[] {
-  try { return JSON.parse(localStorage.getItem("araian_leadership_v1") || "null") ?? defaultProfiles; }
-  catch { return defaultProfiles; }
-}
-
-export function saveLeadershipProfiles(profiles: LeadershipProfile[]) {
-  localStorage.setItem("araian_leadership_v1", JSON.stringify(profiles));
-}
-
 export interface MessageAttribute {
   label: string;
   value: string;
@@ -64,42 +55,47 @@ export interface LeadershipMessageData {
   attributes?: MessageAttribute[];
 }
 
-// President Message
-export function getPresidentMessage(): LeadershipMessageData {
-  try { 
-    return JSON.parse(localStorage.getItem("araian_pres_msg_v1") || "null") ?? {
-      name: "Ch. Muhammad Rafiq",
-      body: "<p>Welcome to the official platform of Anjuman-e-Araian Pakistan. Our community has a rich heritage of hard work, integrity, and public service. This platform is a step towards digitizing our community connections.</p>",
-      attributes: [
-        { label: "Term", value: "2024 – 2027" },
-        { label: "Based in", value: "Lahore, Punjab" },
-        { label: "Members", value: "500,000+" },
-        { label: "Branches", value: "120+ Districts" },
-      ]
-    }; 
-  } catch { return { name: "Ch. Muhammad Rafiq", body: "" }; }
+import { apiClient } from "./apiClient";
+
+export async function fetchLeadershipProfiles(): Promise<LeadershipProfile[]> {
+  return apiClient("/leadership/profiles") as Promise<LeadershipProfile[]>;
 }
 
-export function savePresidentMessage(data: LeadershipMessageData) {
-  localStorage.setItem("araian_pres_msg_v1", JSON.stringify(data));
+export async function createLeadershipProfile(data: Partial<LeadershipProfile> | Partial<LeadershipProfile>[]) {
+  return apiClient("/leadership/profiles", {
+    method: "POST",
+    body: JSON.stringify(data)
+  });
 }
 
-// Secretary Message
-export function getSecretaryMessage(): LeadershipMessageData {
-  try { 
-    return JSON.parse(localStorage.getItem("araian_sec_msg_v1") || "null") ?? {
-      name: "Ch. Tariq Mahmood",
-      body: "<p>As General Secretary, it is my honour to serve this great community. Our doors are always open for welfare, education, and social upliftment projects.</p>",
-      attributes: [
-        { label: "Term", value: "2024 – 2027" },
-        { label: "Based in", value: "Faisalabad" },
-        { label: "Education", value: "LLB, University of Punjab" },
-        { label: "Experience", value: "22 years community service" },
-      ]
-    }; 
-  } catch { return { name: "Ch. Tariq Mahmood", body: "" }; }
+export async function updateLeadershipProfile(id: string, data: Partial<LeadershipProfile>) {
+  return apiClient(`/leadership/profiles/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data)
+  });
 }
 
-export function saveSecretaryMessage(data: LeadershipMessageData) {
-  localStorage.setItem("araian_sec_msg_v1", JSON.stringify(data));
+export async function deleteLeadershipProfile(id: string) {
+  return apiClient(`/leadership/profiles/${id}`, {
+    method: "DELETE"
+  });
 }
+
+export async function fetchLeadershipMessages(): Promise<(LeadershipMessageData & { type: string })[]> {
+  return apiClient("/leadership/messages") as Promise<(LeadershipMessageData & { type: string })[]>;
+}
+
+export async function updateLeadershipMessage(type: "president" | "secretary", data: Partial<LeadershipMessageData>) {
+  return apiClient(`/leadership/messages/${type}`, {
+    method: "PUT",
+    body: JSON.stringify(data)
+  });
+}
+
+// Deprecated synchronous local storage functions
+export function getLeadershipProfiles(): LeadershipProfile[] { return []; }
+export function saveLeadershipProfiles(profiles: LeadershipProfile[]) {}
+export function getPresidentMessage(): LeadershipMessageData { return { name: "President", body: "" }; }
+export function savePresidentMessage(data: LeadershipMessageData) {}
+export function getSecretaryMessage(): LeadershipMessageData { return { name: "Secretary", body: "" }; }
+export function saveSecretaryMessage(data: LeadershipMessageData) {}

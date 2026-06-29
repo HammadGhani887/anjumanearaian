@@ -1,11 +1,20 @@
 import { PageHeader } from "../components/PageHeader";
-import { getLeadershipProfiles } from "../lib/leadershipStore";
+import { fetchLeadershipProfiles, LeadershipProfile } from "../lib/leadershipStore";
+import { useState, useEffect } from "react";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
 export function ExecutiveMembersPage() {
-  const executives = getLeadershipProfiles().filter(p => p.category === "executive");
+  const [executives, setExecutives] = useState<LeadershipProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLeadershipProfiles().then(res => {
+      setExecutives(res.filter(p => p.category === "executive"));
+      setLoading(false);
+    });
+  }, []);
 
   return (
     <div>

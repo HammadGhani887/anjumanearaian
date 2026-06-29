@@ -25,19 +25,7 @@ export interface MatrimonialProfile {
   packageId: string;
 }
 
-const MATRIMONIAL_STORE_KEY = "araian_matrimonials_v2";
-
-export function getMatrimonials(): MatrimonialProfile[] {
-  try {
-    const data = JSON.parse(localStorage.getItem(MATRIMONIAL_STORE_KEY) || "null");
-    if (Array.isArray(data)) return data;
-  } catch {}
-  return getMockMatrimonials();
-}
-
-export function saveMatrimonials(profiles: MatrimonialProfile[]) {
-  localStorage.setItem(MATRIMONIAL_STORE_KEY, JSON.stringify(profiles));
-}
+import { apiClient } from "./apiClient";
 
 export const matrimonialStatusColors: Record<MatrimonialStatus, { bg: string; text: string; label: string }> = {
   pending:  { bg: "#fef9c3", text: "#854d0e", label: "Pending Review" },
@@ -45,28 +33,35 @@ export const matrimonialStatusColors: Record<MatrimonialStatus, { bg: string; te
   rejected: { bg: "#fee2e2", text: "#b91c1c", label: "Rejected" }
 };
 
-function getMockMatrimonials(): MatrimonialProfile[] {
-  return [
-    {
-      id: "m_profile_1",
-      name: "Chaudhry Faisal Arain",
-      gender: "Male",
-      age: "28",
-      city: "Faisalabad",
-      education: "BS Software Engineering",
-      profession: "Senior Software Engineer",
-      familyBackground: "Noble Araian family settled in Faisalabad, father is a retired govt officer.",
-      contact: "+92 300 865 9999",
-      requirements: "Looking for an educated girl from Faisalabad/Lahore, aged 22-26.",
-      photoUrl: "",
-      paymentProofUrl: "",
-      status: "approved",
-      paymentStatus: "verified",
-      packageId: "mp2",
-      isFeatured: true,
-      showOnPortal: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    }
-  ];
+export async function fetchAllMatrimonials(page: number = 1, limit: number = 10, includePending: boolean = false) {
+  const endpoint = includePending ? `/matrimonial?page=${page}&limit=${limit}` : `/matrimonial/published?page=${page}&limit=${limit}`;
+  const res = (await apiClient(endpoint)) as any;
+  return { data: res.profiles as MatrimonialProfile[], total: res.pagination.total, totalPages: res.pagination.totalPages };
+}
+
+export async function createMatrimonial(data: Omit<MatrimonialProfile, "id" | "createdAt" | "updatedAt" | "status" | "paymentStatus">) {
+  return apiClient("/matrimonial/submit", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateMatrimonialStatus(id: string, status: MatrimonialStatus, paymentStatus?: MatrimonialPaymentStatus, adminNote?: string) {
+  return apiClient(`/matrimonial/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, paymentStatus, adminNote }),
+  });
+}
+
+export async function updateMatrimonial(id: string, partial: Partial<MatrimonialProfile>) {
+  return apiClient(`/matrimonial/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(partial),
+  });
+}
+
+export async function deleteMatrimonial(id: string) {
+  return apiClient(`/matrimonial/${id}`, {
+    method: "DELETE",
+  });
 }

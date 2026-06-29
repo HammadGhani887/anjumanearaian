@@ -6,11 +6,12 @@ import slide2 from "../../imports/2.jpg";
 import slide3 from "../../imports/3.jpg";
 import announcementImg from "../../imports/announcement.jpg";
 import presidentFallbackImg from "../../imports/Presedint.jpg";
-import { getSiteSettings } from "../lib/settingsStore";
-import { getNews, getEvents } from "../lib/contentStore";
-import { getPresidentMessage, getSecretaryMessage, getLeadershipProfiles } from "../lib/leadershipStore";
-import { getMediaGallery } from "../lib/mediaStore";
-import { getMembers, Member } from "../lib/memberStore";
+import { getSiteSettings, fetchSiteSettings } from "../lib/settingsStore";
+import { fetchAllContent } from "../lib/contentStore";
+import type { NewsItem, EventItem } from "../lib/contentStore";
+import { getPresidentMessage, getSecretaryMessage, getLeadershipProfiles, fetchLeadershipMessages, fetchLeadershipProfiles } from "../lib/leadershipStore";
+import { fetchMediaGallery, MediaItem } from "../lib/mediaStore";
+import { fetchAllMembers, Member } from "../lib/memberStore";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -76,30 +77,63 @@ const extractFirstImage = (html: string) => {
 export function HomePage() {
   const [current, setCurrent] = useState(0);
   const [selectedFeatured, setSelectedFeatured] = useState<Member | null>(null);
+  const [featuredMembers, setFeaturedMembers] = useState<Member[]>([]);
 
-  const settings = getSiteSettings();
+  const [settings, setSettings] = useState(getSiteSettings());
   const slides = settings.heroSlides && settings.heroSlides.length > 0
     ? settings.heroSlides.map((src, i) => ({ src, alt: `Slide ${i + 1}` }))
     : fallbackSlides;
 
-  const allNews = getNews().filter((n) => n.status === "published");
-  const previousUpdates = allNews.slice(1, 5);
+  const [allNews, setAllNews] = useState<NewsItem[]>([]);
+  const [allEvents, setAllEvents] = useState<EventItem[]>([]);
 
-  const allEvents = getEvents().filter((e) => e.status === "published");
+  const previousUpdates = allNews.slice(1, 5);
   const recentMeeting = allEvents[0];
 
-  const galleryPhotos = getMediaGallery().filter((m) => m.type === "photo").slice(0, 4);
+  const [galleryPhotos, setGalleryPhotos] = useState<MediaItem[]>([]);
 
-  const presMsg = getPresidentMessage();
-  const presProfile = getLeadershipProfiles().find((p) => p.category === "cabinet" && p.tier === 0);
-  const presImage = presProfile?.image || presidentFallbackImg;
+  const [presMsg, setPresMsg] = useState({ name: "President", body: "", attributes: [] as any[], photo: "" });
+  const [secMsg, setSecMsg] = useState({ name: "Secretary", body: "", attributes: [] as any[], photo: "" });
+  const [presProfile, setPresProfile] = useState<any>(null);
+  const [secProfile, setSecProfile] = useState<any>(null);
 
-  const secMsg = getSecretaryMessage();
-  const secProfile = getLeadershipProfiles().find((p) => p.role.toLowerCase().includes("general secretary") || (p.category === "cabinet" && p.tier === 1 && p.name.includes("Tariq")));
+  const presImage = presMsg.photo || presProfile?.image || presidentFallbackImg;
   const secImage = secMsg.photo || secProfile?.image || presidentFallbackImg;
 
   useEffect(() => {
     const t = setInterval(() => setCurrent((c) => (c + 1) % slides.length), 5000);
+    
+    // Fetch live settings
+    fetchSiteSettings().then(setSettings).catch(console.error);
+
+    // Fetch featured members
+    fetchAllMembers(1, 100).then(res => {
+      const featured = res.data.filter((m: Member) => m.status === "approved" && m.isFeatured);
+      setFeaturedMembers(featured);
+    });
+
+    // Fetch public content
+    fetchAllContent("news", 1, 10, false).then(res => setAllNews(res.data as NewsItem[]));
+    fetchAllContent("event", 1, 10, false).then(res => setAllEvents(res.data as EventItem[]));
+    
+    // Fetch Media Gallery
+    fetchMediaGallery(1, 10, "photo").then(res => setGalleryPhotos(res.data));
+
+    // Fetch leadership data
+    fetchLeadershipProfiles().then(res => {
+      setPresProfile(res.find((p: any) => p.tier === 0 && p.category === "cabinet"));
+      setSecProfile(res.find((p: any) => p.tier === 1 && p.category === "cabinet"));
+    });
+    
+    // Fetch leadership messages dynamically
+    fetchLeadershipMessages().then(msgs => {
+      const parseAttrs = (m: any) => typeof m?.attributes === 'string' ? JSON.parse(m.attributes) : (Array.isArray(m?.attributes) ? m.attributes : []);
+      const pMsg = msgs.find((m: any) => m.type === "president") as any;
+      const sMsg = msgs.find((m: any) => m.type === "secretary") as any;
+      if (pMsg) setPresMsg({ name: pMsg.name, body: pMsg.body, attributes: parseAttrs(pMsg), photo: pMsg.photo });
+      if (sMsg) setSecMsg({ name: sMsg.name, body: sMsg.body, attributes: parseAttrs(sMsg), photo: sMsg.photo });
+    });
+
     return () => clearInterval(t);
   }, [slides.length]);
 
@@ -337,7 +371,7 @@ export function HomePage() {
       </section>
 
       {/* ── Featured Members Section ── */}
-      {getMembers().filter(m => m.status === "approved" && m.isFeatured).length > 0 && (
+      {featuredMembers.length > 0 && (
         <section style={{ backgroundColor: "#11321e", padding: "48px 0", borderTop: `4px solid ${GOLD}`, borderBottom: `4px solid ${GOLD}` }}>
           <div style={{ maxWidth: 1140, margin: "0 auto", padding: "0 24px" }}>
             <div style={{ textAlign: "center", marginBottom: 32 }}>
@@ -350,7 +384,7 @@ export function HomePage() {
             </div>
             
             <div style={{ display: "flex", overflowX: "auto", gap: 24, paddingBottom: 16, scrollbarWidth: "thin" }} className="custom-scrollbar">
-              {getMembers().filter(m => m.status === "approved" && m.isFeatured).map(m => (
+              {featuredMembers.map(m => (
                 <div key={m.id} style={{ flex: "0 0 280px", backgroundColor: "white", padding: "24px 20px", borderRadius: 16, textAlign: "center", boxShadow: "0 10px 30px rgba(0,0,0,0.15)", transition: "transform 0.3s, box-shadow 0.3s", position: "relative", borderBottom: `4px solid ${GOLD}` }} className="hover-lift">
                   <div style={{ width: 90, height: 90, borderRadius: "50%", backgroundColor: "#f5f5f5", margin: "0 auto 16px", border: `3px solid ${GREEN}`, padding: 3, overflow: "hidden" }}>
                     <img src={m.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.fullName)}&background=1a4d2e&color=fff`} alt={m.fullName} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />

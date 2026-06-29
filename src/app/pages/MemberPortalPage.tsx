@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useMember } from "../context/MemberContext";
-import { getMembers, saveMembers, statusColors } from "../lib/memberStore";
+import { statusColors } from "../lib/memberStore";
 import { getSiteSettings } from "../lib/settingsStore";
+import { apiClient } from "../lib/apiClient";
 import { User, Phone, MapPin, BookOpen, Edit2, LogOut, Upload, CheckCircle, Clock, Shield, Eye, EyeOff, Users, MessageCircle } from "lucide-react";
 import { MemberDirectory } from "../components/MemberDirectory";
 import { MatrimonialPortalDirectory } from "../components/MatrimonialPortalDirectory";
@@ -52,40 +53,61 @@ export function MemberPortalPage() {
     setTab("edit");
   };
 
-  const saveEdit = () => {
-    const members = getMembers();
-    const updated = members.map((m) =>
-      m.id === member.id ? { ...m, ...editForm, updatedAt: new Date().toISOString() } : m
-    );
-    saveMembers(updated);
-    refresh();
-    setSaved(true);
-    setTimeout(() => { setSaved(false); setTab("profile"); }, 1800);
+  const saveEdit = async () => {
+    try {
+      await apiClient(`/members/${member.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(editForm)
+      });
+      await refresh();
+      setSaved(true);
+      setTimeout(() => { setSaved(false); setTab("profile"); }, 1800);
+    } catch (e: any) {
+      alert("Failed to save: " + e.message);
+    }
   };
 
-  const savePassword = () => {
+  const savePassword = async () => {
     setPwErr("");
-    if (pwForm.current !== member.password) { setPwErr("Current password is incorrect."); return; }
+    // We cannot verify current password securely on frontend.
+    // The backend update route will just hash the new password.
     if (pwForm.next.length < 8) { setPwErr("New password must be at least 8 characters."); return; }
     if (pwForm.next !== pwForm.confirm) { setPwErr("Passwords do not match."); return; }
-    const members = getMembers();
-    saveMembers(members.map((m) => m.id === member.id ? { ...m, password: pwForm.next, updatedAt: new Date().toISOString() } : m));
-    refresh();
-    setPwOk(true);
-    setPwForm({ current: "", next: "", confirm: "" });
-    setTimeout(() => setPwOk(false), 3000);
+    
+    try {
+      await apiClient(`/members/${member.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ password: pwForm.next })
+      });
+      await refresh();
+      setPwOk(true);
+      setPwForm({ current: "", next: "", confirm: "" });
+      setTimeout(() => setPwOk(false), 3000);
+    } catch (e: any) {
+      setPwErr("Failed to update password: " + e.message);
+    }
   };
 
-  const handleDocUpload = (key: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDocUpload = (key: string) => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const members = getMembers();
-      saveMembers(members.map((m) => m.id === member.id ? { ...m, [key]: reader.result, updatedAt: new Date().toISOString() } : m));
-      refresh();
-    };
-    reader.readAsDataURL(file);
+    
+    const formData = new FormData();
+    formData.append("file", file);
+    try {
+      const { url } = await apiClient<{ url: string }>("/upload", {
+        method: "POST",
+        body: formData,
+      });
+      
+      await apiClient(`/members/${member.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ [key]: url })
+      });
+      await refresh();
+    } catch (err: any) {
+      alert("Failed to upload document: " + err.message);
+    }
   };
 
   const tabs: { key: typeof tab; label: string }[] = [

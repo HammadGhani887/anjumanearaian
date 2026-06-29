@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { Search, Heart, MapPin, BookOpen, Briefcase, Star, MessageCircle, Info, ChevronLeft, ChevronRight } from "lucide-react";
-import { getMatrimonials, MatrimonialProfile } from "../lib/matrimonialStore";
+import { fetchAllMatrimonials, MatrimonialProfile } from "../lib/matrimonialStore";
 import { getSiteSettings } from "../lib/settingsStore";
 
 const GREEN = "#1a4d2e";
@@ -14,10 +14,14 @@ interface MatrimonialPortalDirectoryProps {
 }
 
 export function MatrimonialPortalDirectory({ currentMember }: MatrimonialPortalDirectoryProps) {
-  const allProfiles = useMemo(() => {
-    return getMatrimonials().filter(
-      (m) => m.status === "approved" && m.showOnPortal === true
-    );
+  const [allProfiles, setAllProfiles] = useState<MatrimonialProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAllMatrimonials(1, 1000).then((res) => {
+      setAllProfiles(res.data.filter((m) => m.status === "approved" && m.showOnPortal === true));
+      setLoading(false);
+    });
   }, []);
 
   const [genderFilter, setGenderFilter] = useState<"all" | "Male" | "Female">("all");
@@ -35,7 +39,7 @@ export function MatrimonialPortalDirectory({ currentMember }: MatrimonialPortalD
 
   const filtered = useMemo(() => {
     return allProfiles.filter((p) => {
-      const matchesGender = genderFilter === "all" || p.gender === genderFilter;
+      const matchesGender = genderFilter === "all" || p.gender.toLowerCase() === genderFilter.toLowerCase();
       const matchesCity = !cityFilter || p.city.toLowerCase().includes(cityFilter.toLowerCase());
       const matchesSearch =
         !searchQuery ||
@@ -71,6 +75,10 @@ export function MatrimonialPortalDirectory({ currentMember }: MatrimonialPortalD
     }.\n\nI am interested in matrimonial profile *${p.name}* (ID: ${p.id}, ${p.gender}, Age ${p.age}, ${p.profession} in ${p.city}).\n\nPlease facilitate contact exchange.`;
     window.open(`https://wa.me/${phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(text)}`, "_blank");
   };
+
+  if (loading) {
+    return <div style={{ padding: 40, textAlign: "center", color: "#666" }}>Loading directory...</div>;
+  }
 
   return (
     <div>

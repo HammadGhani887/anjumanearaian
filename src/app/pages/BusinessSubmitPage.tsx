@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { PageHeader } from "../components/PageHeader";
 import { Upload, CheckCircle, Briefcase, DollarSign, ArrowLeft } from "lucide-react";
-import { getBusinesses, saveBusinesses, businessCategories, sponsorshipPackages, Business } from "../lib/businessStore";
+import { createBusiness, businessCategories, sponsorshipPackages, Business } from "../lib/businessStore";
 import { MultiImageUpload } from "../components/ui/MultiImageUpload";
 
 const GREEN = "#1a4d2e";
@@ -11,6 +11,7 @@ const GOLD = "#c8a04a";
 export function BusinessSubmitPage() {
   const navigate = useNavigate();
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [form, setForm] = useState({
@@ -69,25 +70,32 @@ export function BusinessSubmitPage() {
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) {
       window.scrollTo({ top: 300, behavior: "smooth" });
       return;
     }
 
-    const businesses = getBusinesses();
-    const newBusiness: Business = {
-      id: `b_${Date.now()}`,
-      ...form,
-      status: "pending",
-      paymentStatus: "pending",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-
-    saveBusinesses([...businesses, newBusiness]);
-    setSubmitted(true);
+    setLoading(true);
+    try {
+      await createBusiness(form as any);
+      setSubmitted(true);
+    } catch (err: any) {
+      if (err.details) {
+        const backendErrors: Record<string, string> = {};
+        for (const key in err.details) {
+           backendErrors[key] = err.details[key][0];
+        }
+        setErrors(backendErrors);
+        window.scrollTo({ top: 400, behavior: "smooth" });
+      } else {
+        setErrors({ form: err.message || "Failed to submit business listing." });
+        window.scrollTo({ top: 300, behavior: "smooth" });
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inputStyle: React.CSSProperties = {
@@ -181,7 +189,12 @@ export function BusinessSubmitPage() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ backgroundColor: "white", borderRadius: 14, padding: "36px 32px", boxShadow: "0 4px 24px rgba(0,0,0,0.07)", border: `1px solid rgba(26,77,46,0.08)` }}>
+        <form onSubmit={handleSubmit} style={{ backgroundColor: "white", borderRadius: 14, padding: "36px 32px", boxShadow: "0 4px 24px rgba(0,0,0,0.07)", border: `1px solid rgba(26,77,46,0.08)`, opacity: loading ? 0.6 : 1, pointerEvents: loading ? "none" : "auto" }}>
+          {errors.form && (
+            <div style={{ backgroundColor: "#fee2e2", color: "#dc2626", padding: "12px 16px", borderRadius: 8, marginBottom: 24, fontSize: 14, fontWeight: 600 }}>
+              {errors.form}
+            </div>
+          )}
           {/* Section 1 */}
           <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 20, paddingBottom: 10, borderBottom: `2px solid #f0f0f0`, display: "flex", alignItems: "center", gap: 8 }}>
             <Briefcase size={18} color={GREEN} /> Business Information
@@ -276,7 +289,12 @@ export function BusinessSubmitPage() {
                 onChange={(e) => set("phone", e.target.value)} 
                 placeholder="+92 300 000 0000" 
               />
-              {errors.phone && <span style={{ color: "#dc2626", fontSize: 12 }}>{errors.phone}</span>}
+              {errors.phone && (
+                <div style={{ color: "#dc2626", fontSize: 12, marginTop: 4 }}>
+                  <span>{errors.phone}</span>
+                  <div style={{ color: "#888", fontSize: 11, marginTop: 2 }}>Hint: Ensure format like +92 300 0000000</div>
+                </div>
+              )}
             </div>
             <div>
               <label style={labelStyle}>WhatsApp Number</label>
@@ -304,8 +322,14 @@ export function BusinessSubmitPage() {
                 style={inputStyle} 
                 value={form.website} 
                 onChange={(e) => set("website", e.target.value)} 
-                placeholder="www.yourbusiness.com" 
+                placeholder="https://www.yourbusiness.com" 
               />
+              {errors.website && (
+                <div style={{ color: "#dc2626", fontSize: 12, marginTop: 4 }}>
+                  <span>{errors.website}</span>
+                  <div style={{ color: "#888", fontSize: 11, marginTop: 2 }}>Hint: Ensure it starts with https://</div>
+                </div>
+              )}
             </div>
             <div style={{ gridColumn: "span 2" }}>
               <label style={labelStyle}>Social Media Links (optional)</label>
@@ -468,18 +492,19 @@ export function BusinessSubmitPage() {
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 32, paddingTop: 24, borderTop: "1px solid #f5f5f5" }}>
             <button 
               type="submit" 
+              disabled={loading}
               style={{ 
-                backgroundColor: GREEN, 
+                backgroundColor: loading ? "#a3b8aa" : GREEN, 
                 color: "white", 
                 border: "none", 
                 borderRadius: 8, 
                 padding: "12px 36px", 
                 fontWeight: 700, 
                 fontSize: 14, 
-                cursor: "pointer" 
+                cursor: loading ? "not-allowed" : "pointer" 
               }}
             >
-              Submit Profile for Review
+              {loading ? "Submitting..." : "Submit Profile for Review"}
             </button>
           </div>
         </form>

@@ -1,12 +1,22 @@
 import { PageHeader } from "../components/PageHeader";
-import presidentImg from "../../imports/Presedint.jpg";
-import { getPresidentMessage } from "../lib/leadershipStore";
+import { fetchLeadershipMessages, LeadershipMessageData } from "../lib/leadershipStore";
+import { useState, useEffect } from "react";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
 export function PresidentMessagePage() {
-  const msg = getPresidentMessage();
+  const [msg, setMsg] = useState<LeadershipMessageData | null>(null);
+
+  useEffect(() => {
+    fetchLeadershipMessages().then(msgs => {
+      const pMsg = msgs.find(m => m.type === "president");
+      if (pMsg) setMsg(pMsg);
+    });
+  }, []);
+
+  if (!msg) return <div style={{ padding: "100px 0", textAlign: "center" }}>Loading...</div>;
+
   return (
     <div>
       <PageHeader title="President's Message" subtitle="A message from the Central President of Anjuman-e-Araian Pakistan" breadcrumb={["Home", "Leadership", "President's Message"]} />
@@ -17,8 +27,8 @@ export function PresidentMessagePage() {
           <div style={{ textAlign: "center" }}>
             <div style={{ position: "relative", display: "inline-block" }}>
               <img
-                src={presidentImg}
-                alt="Central President Ch. Muhammad Rafiq"
+                src={msg.photo || "https://images.unsplash.com/photo-1723051963745-d10d43248655?w=240&h=290&fit=crop"}
+                alt="Central President"
                 style={{ width: 240, height: 290, objectFit: "cover", objectPosition: "top", borderRadius: 12, border: `4px solid ${GOLD}`, display: "block", margin: "0 auto" }}
               />
               <div style={{ position: "absolute", bottom: -1, left: 0, right: 0, backgroundColor: GREEN, borderRadius: "0 0 10px 10px", padding: "10px 0" }}>

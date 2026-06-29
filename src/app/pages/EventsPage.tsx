@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { PageHeader } from "../components/PageHeader";
 import { useAdmin } from "../context/AdminContext";
 import { Plus, Trash2, X, Calendar, MapPin, Clock, Edit2, Eye, EyeOff, CheckCircle, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
-import { getEvents, saveEvents, EventItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
+import { fetchAllContent, createContent, updateContent, deleteContent, EventItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
 import { MultiImageUpload } from "../components/ui/MultiImageUpload";
 import { RichTextEditor } from "../components/ui/RichTextEditor";
 
@@ -14,7 +14,7 @@ const categories = ["All", "Meeting", "Welfare", "Election", "Education", "Conve
 const categoryColors: Record<string, string> = { Meeting: GREEN, Welfare: "#2e7d52", Election: GOLD, Education: "#1565c0", Convention: "#6a1b9a" };
 
 const blank = (): Omit<EventItem, "id" | "createdAt" | "updatedAt"> => ({
-  title: "", date: "", time: "", location: "", category: "Meeting", desc: "", status: "draft", images: [] as string[],
+  type: "event", title: "", date: "", time: "", location: "", category: "Meeting", desc: "", status: "draft", images: [] as string[],
 });
 
 function StatusBadge({ status }: { status: ContentStatus }) {
@@ -32,7 +32,15 @@ function StatusBadge({ status }: { status: ContentStatus }) {
 export function EventsPage() {
   const location = useLocation();
   const { isAdmin } = useAdmin();
-  const [events, setEvents] = useState<EventItem[]>(getEvents);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  
+  const loadEvents = () => {
+    fetchAllContent("event", 1, 1000, isAdmin).then(res => setEvents(res.data as EventItem[]));
+  };
+
+  useEffect(() => {
+    loadEvents();
+  }, [isAdmin]);
   const [filter, setFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState<"all" | ContentStatus>("all");
   const [showForm, setShowForm] = useState(false);
@@ -62,30 +70,35 @@ export function EventsPage() {
     }
   }, [location.state, events]);
 
-  const persist = (updated: EventItem[]) => { setEvents(updated); saveEvents(updated); };
-
   const openAdd = () => { setEditing(null); setForm(blank()); setError(""); setShowForm(true); };
   const openEdit = (item: EventItem) => {
     setEditing(item);
-    setForm({ title: item.title, date: item.date, time: item.time, location: item.location, category: item.category, desc: item.desc, status: item.status, images: item.images || [] });
+    setForm({ type: "event", title: item.title, date: item.date, time: item.time || "", location: item.location || "", category: item.category, desc: item.desc, status: item.status, images: item.images || [] });
     setError(""); setShowForm(true);
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!form.title || !form.date || !form.location) { setError("Title, Date and Location are required."); return; }
-    const now = new Date().toISOString();
     if (editing) {
-      persist(events.map((e) => e.id === editing.id ? { ...e, ...form, updatedAt: now } : e));
+      await updateContent(editing.id, form);
     } else {
-      persist([{ ...form, id: Date.now().toString(), createdAt: now, updatedAt: now }, ...events]);
+      await createContent({ ...form, type: "event" });
     }
     setShowForm(false); setEditing(null); setError("");
+    loadEvents();
   };
 
-  const setStatus = (id: string, status: ContentStatus) =>
-    persist(events.map((e) => e.id === id ? { ...e, status, updatedAt: new Date().toISOString() } : e));
+  const setStatus = async (id: string, status: ContentStatus) => {
+    await updateContent(id, { status });
+    loadEvents();
+  };
 
-  const del = (id: string) => { if (confirm("Permanently delete this event?")) persist(events.filter((e) => e.id !== id)); };
+  const del = async (id: string) => { 
+    if (confirm("Permanently delete this event?")) {
+      await deleteContent(id);
+      loadEvents();
+    }
+  };
 
   const visible = events
     .filter((e) => filter === "All" || e.category === filter)

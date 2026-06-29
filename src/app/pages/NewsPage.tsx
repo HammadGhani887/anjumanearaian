@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { PageHeader } from "../components/PageHeader";
 import { useAdmin } from "../context/AdminContext";
 import { Plus, Trash2, X, ArrowRight, Edit2, Eye, EyeOff, CheckCircle, XCircle, Clock, ChevronLeft, ChevronRight } from "lucide-react";
-import { getNews, saveNews, NewsItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
+import { fetchAllContent, createContent, updateContent, deleteContent, NewsItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
 import { MultiImageUpload } from "../components/ui/MultiImageUpload";
 
 const GREEN = "#1a4d2e";
@@ -13,7 +13,7 @@ const categories = ["All", "Announcement", "Education", "Welfare", "Organisation
 const catColors: Record<string, string> = { Announcement: GREEN, Education: "#1565c0", Welfare: "#2e7d52", Organisation: "#6a1b9a", Overseas: GOLD };
 
 const blank = (): Omit<NewsItem, "id" | "createdAt" | "updatedAt"> => ({
-  title: "", date: new Date().toISOString().slice(0, 10), category: "Announcement", body: "", status: "draft", images: [],
+  type: "news", title: "", date: new Date().toISOString().slice(0, 10), category: "Announcement", body: "", status: "draft", images: [],
 });
 
 function StatusBadge({ status }: { status: ContentStatus }) {
@@ -31,7 +31,15 @@ function StatusBadge({ status }: { status: ContentStatus }) {
 export function NewsPage() {
   const location = useLocation();
   const { isAdmin } = useAdmin();
-  const [news, setNews] = useState<NewsItem[]>(getNews);
+  const [news, setNews] = useState<NewsItem[]>([]);
+  
+  const loadNews = () => {
+    fetchAllContent("news", 1, 1000, isAdmin).then(res => setNews(res.data as NewsItem[]));
+  };
+
+  useEffect(() => {
+    loadNews();
+  }, [isAdmin]);
   const [filter, setFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState<"all" | ContentStatus>("all");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -62,26 +70,31 @@ export function NewsPage() {
     }
   }, [location.state]);
 
-  const persist = (updated: NewsItem[]) => { setNews(updated); saveNews(updated); };
-
   const openAdd = () => { setEditing(null); setForm(blank()); setErr(""); setShowForm(true); };
-  const openEdit = (item: NewsItem) => { setEditing(item); setForm({ title: item.title, date: item.date, category: item.category, body: item.body, status: item.status, images: item.images || [] }); setErr(""); setShowForm(true); };
+  const openEdit = (item: NewsItem) => { setEditing(item); setForm({ type: "news", title: item.title, date: item.date, category: item.category, body: item.body, status: item.status, images: item.images || [] }); setErr(""); setShowForm(true); };
 
-  const submit = () => {
+  const submit = async () => {
     if (!form.title || !form.body) { setErr("Title and content are required."); return; }
-    const now = new Date().toISOString();
     if (editing) {
-      persist(news.map((n) => n.id === editing.id ? { ...n, ...form, updatedAt: now } : n));
+      await updateContent(editing.id, form);
     } else {
-      persist([{ ...form, id: Date.now().toString(), createdAt: now, updatedAt: now }, ...news]);
+      await createContent({ ...form, type: "news" });
     }
     setShowForm(false); setEditing(null); setErr("");
+    loadNews();
   };
 
-  const setStatus = (id: string, status: ContentStatus) =>
-    persist(news.map((n) => n.id === id ? { ...n, status, updatedAt: new Date().toISOString() } : n));
+  const setStatus = async (id: string, status: ContentStatus) => {
+    await updateContent(id, { status });
+    loadNews();
+  };
 
-  const del = (id: string) => { if (confirm("Permanently delete this item?")) persist(news.filter((n) => n.id !== id)); };
+  const del = async (id: string) => { 
+    if (confirm("Permanently delete this item?")) {
+      await deleteContent(id);
+      loadNews();
+    }
+  };
 
   const visible = useMemo(() => {
     return news

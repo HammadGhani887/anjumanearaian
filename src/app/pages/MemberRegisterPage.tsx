@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { PageHeader } from "../components/PageHeader";
 import { CheckCircle, Upload, User, Phone, MapPin, BookOpen, FileText, Users } from "lucide-react";
-import { getMembers, saveMembers, generateMemberNo, provinces, bloodGroups, educationLevels, occupations, relationships, blankFamily } from "../lib/memberStore";
+import { provinces, bloodGroups, educationLevels, occupations, relationships, blankFamily } from "../lib/memberStore";
 import type { Member, MembershipType, FamilyInfo } from "../lib/memberStore";
 import { getSiteSettings } from "../lib/settingsStore";
 import { MultiImageUpload } from "../components/ui/MultiImageUpload";
+import { apiClient } from "../lib/apiClient";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -63,6 +64,7 @@ function SectionHead({ icon: Icon, title, subtitle }: { icon: React.ElementType;
 export function MemberRegisterPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
+  const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const settings = getSiteSettings();
@@ -82,6 +84,26 @@ export function MemberRegisterPage() {
   const set = (k: keyof typeof form, v: any) => { setForm((f) => ({ ...f, [k]: v } as any)); setErrors((e) => ({ ...e, [k]: "" })); };
   const setFam = (k: keyof FamilyInfo, v: string) => setFamily((f) => ({ ...f, [k]: v }));
 
+  const handleBlur = (field: keyof typeof form) => {
+    const errs = { ...errors };
+    if (field === "cnic" && form.cnic && !/^\d{13}$/.test(form.cnic.replace(/-/g, ""))) {
+      errs.cnic = "Enter a valid 13-digit CNIC (e.g. 35201-1234567-1).";
+    }
+    if (field === "email" && form.email && !/\S+@\S+\.\S+/.test(form.email)) {
+      errs.email = "Valid email is required (e.g. name@gmail.com).";
+    }
+    if (field === "phone" && form.phone && !/^\+?[0-9]{10,15}$/.test(form.phone.replace(/[\s-]/g, ""))) {
+      errs.phone = "Enter a valid phone number (e.g. +92 300 1234567).";
+    }
+    if (field === "password" && form.password && form.password.length < 8) {
+      errs.password = "Password must be at least 8 characters.";
+    }
+    if (field === "confirmPassword" && form.confirmPassword && form.password !== form.confirmPassword) {
+      errs.confirmPassword = "Passwords do not match.";
+    }
+    setErrors(errs);
+  };
+
   const handleFile = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -96,18 +118,24 @@ export function MemberRegisterPage() {
     if (step === 0) {
       if (!form.fullName.trim()) errs.fullName = "Full name is required.";
       if (!form.fatherName.trim()) errs.fatherName = "Father's name is required.";
-      if (!/^\d{13}$/.test(form.cnic.replace(/-/g, ""))) errs.cnic = "Enter a valid 13-digit CNIC.";
+      if (!/^\d{13}$/.test(form.cnic.replace(/-/g, ""))) errs.cnic = "Enter a valid 13-digit CNIC (e.g. 35201-1234567-1).";
       if (!form.dob) errs.dob = "Date of birth is required.";
     }
     if (step === 1) {
-      if (!/\S+@\S+\.\S+/.test(form.email)) errs.email = "Valid email is required.";
-      if (!form.phone.trim()) errs.phone = "Phone number is required.";
+      if (!/\S+@\S+\.\S+/.test(form.email)) errs.email = "Valid email is required (e.g. name@gmail.com).";
+      if (!/^\+?[0-9]{10,15}$/.test(form.phone.replace(/[\s-]/g, ""))) errs.phone = "Enter a valid phone number (e.g. +92 300 1234567).";
       if (!form.city.trim()) errs.city = "City is required.";
       if (!form.address.trim()) errs.address = "Address is required.";
     }
     if (step === 3) {
       if (form.password.length < 8) errs.password = "Password must be at least 8 characters.";
       if (form.password !== form.confirmPassword) errs.confirmPassword = "Passwords do not match.";
+    }
+    if (step === 5) {
+      if (!form.photoUrl) errs.photoUrl = "Passport photo is required.";
+      if (!form.cnicFrontUrl) errs.cnicFrontUrl = "CNIC Front image is required.";
+      if (!form.cnicBackUrl) errs.cnicBackUrl = "CNIC Back image is required.";
+      if (!form.paymentProofUrl) errs.paymentProofUrl = "Payment Proof is required.";
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -116,37 +144,74 @@ export function MemberRegisterPage() {
   const next = () => { if (validate()) setStep((s) => s + 1); };
   const back = () => setStep((s) => s - 1);
 
-  const submit = () => {
-    const members = getMembers();
-    if (members.find((m) => m.email.toLowerCase() === form.email.toLowerCase())) {
-      setErrors({ email: "This email is already registered." });
-      setStep(1);
-      return;
+  const submit = async () => {
+    if (loading) return;
+    if (!validate()) return;
+    setLoading(true);
+    try {
+      const formattedCnic = form.cnic.replace(/-/g, "").replace(/^(\d{5})(\d{7})(\d{1})$/, "$1-$2-$3");
+      const payload = {
+        fullName: form.fullName,
+        fatherName: form.fatherName,
+        cnic: formattedCnic,
+        dob: form.dob,
+        gender: form.gender.toLowerCase() as "male" | "female",
+        bloodGroup: form.bloodGroup,
+        email: form.email,
+        phone: form.phone,
+        whatsapp: form.whatsapp || form.phone,
+        whatsappPublic: false,
+        address: form.address,
+        city: form.city,
+        district: form.district,
+        province: form.province,
+        occupation: form.occupation,
+        education: form.education,
+        membershipType: form.membershipType,
+        password: form.password,
+        familyInfoPublic: false,
+        photoUrl: form.photoUrl || undefined,
+        cnicFrontUrl: form.cnicFrontUrl || undefined,
+        cnicBackUrl: form.cnicBackUrl || undefined,
+        paymentProofUrl: form.paymentProofUrl || undefined,
+        additionalPhotos: form.additionalPhotos,
+        familyInfo: family,
+      };
+
+      await apiClient("/members/register", {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+      
+      setDone(true);
+    } catch (e: any) {
+      if (e.details) {
+        // Map backend errors to frontend state
+        const apiErrors: Record<string, string> = {};
+        for (const [key, msgs] of Object.entries(e.details)) {
+          apiErrors[key] = (msgs as string[])[0];
+        }
+        setErrors(apiErrors);
+
+        // Determine which step to go back to based on the first error key
+        const errKeys = Object.keys(apiErrors);
+        if (errKeys.some(k => ["fullName", "fatherName", "cnic", "dob"].includes(k))) setStep(0);
+        else if (errKeys.some(k => ["email", "phone", "city", "address", "district", "province"].includes(k))) setStep(1);
+        else if (errKeys.some(k => ["education", "occupation"].includes(k))) setStep(2);
+        else if (errKeys.some(k => ["password", "membershipType"].includes(k))) setStep(3);
+        else if (errKeys.some(k => ["familyInfo"].includes(k))) setStep(4);
+        else setStep(5);
+
+        alert("Please fix the highlighted errors before submitting.");
+      } else {
+        alert("Registration failed: " + e.message);
+        if (e.message.toLowerCase().includes("email")) {
+          setStep(1);
+        }
+      }
+    } finally {
+      setLoading(false);
     }
-    const now = new Date().toISOString();
-    const newMember: Member = {
-      id: `m_${Date.now()}`,
-      memberNo: "",
-      fullName: form.fullName, fatherName: form.fatherName, cnic: form.cnic,
-      dob: form.dob, gender: form.gender, bloodGroup: form.bloodGroup,
-      email: form.email, phone: form.phone,
-      whatsapp: form.whatsapp || form.phone,
-      whatsappPublic: false,
-      address: form.address, city: form.city, district: form.district, province: form.province,
-      occupation: form.occupation, education: form.education,
-      membershipType: form.membershipType,
-      password: form.password,
-      family,
-      familyInfoPublic: false,
-      status: "pending", visibility: "private",
-      photoUrl: form.photoUrl, cnicFrontUrl: form.cnicFrontUrl, cnicBackUrl: form.cnicBackUrl, paymentProofUrl: form.paymentProofUrl,
-      additionalPhotos: form.additionalPhotos,
-      isFeatured: false,
-      createdAt: now, updatedAt: now,
-      approvedAt: "", rejectionReason: "", adminNote: "",
-    };
-    saveMembers([...members, newMember]);
-    setDone(true);
   };
 
   if (done) {
@@ -201,7 +266,7 @@ export function MemberRegisterPage() {
                 </div>
                 <Field label="Full Name *" error={errors.fullName}><input style={inputStyle} value={form.fullName} onChange={(e) => set("fullName", e.target.value)} placeholder="e.g. Ch. Muhammad Ali" /></Field>
                 <Field label="Father's Name *" error={errors.fatherName}><input style={inputStyle} value={form.fatherName} onChange={(e) => set("fatherName", e.target.value)} placeholder="e.g. Ch. Abdul Rahman" /></Field>
-                <Field label="CNIC Number *" error={errors.cnic}><input style={inputStyle} value={form.cnic} onChange={(e) => set("cnic", e.target.value)} placeholder="35201-1234567-1" maxLength={15} /></Field>
+                <Field label="CNIC Number *" error={errors.cnic}><input style={inputStyle} value={form.cnic} onChange={(e) => set("cnic", e.target.value)} onBlur={() => handleBlur("cnic")} placeholder="35201-1234567-1" maxLength={15} /></Field>
                 <Field label="Date of Birth *" error={errors.dob}><input type="date" style={inputStyle} value={form.dob} onChange={(e) => set("dob", e.target.value)} /></Field>
                 <Field label="Gender *"><select style={inputStyle} value={form.gender} onChange={(e) => set("gender", e.target.value)}><option>Male</option><option>Female</option><option>Other</option></select></Field>
                 <Field label="Blood Group"><select style={inputStyle} value={form.bloodGroup} onChange={(e) => set("bloodGroup", e.target.value)}>{bloodGroups.map((b) => <option key={b}>{b}</option>)}</select></Field>
@@ -214,8 +279,8 @@ export function MemberRegisterPage() {
             <div>
               <SectionHead icon={Phone} title="Contact and Location" />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="form-grid">
-                <Field label="Email Address *" error={errors.email}><input type="email" style={inputStyle} value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" /></Field>
-                <Field label="Phone Number *" error={errors.phone}><input type="tel" style={inputStyle} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+92 300 000 0000" /></Field>
+                <Field label="Email Address *" error={errors.email}><input type="email" style={inputStyle} value={form.email} onChange={(e) => set("email", e.target.value)} onBlur={() => handleBlur("email")} placeholder="you@example.com" /></Field>
+                <Field label="Phone Number *" error={errors.phone}><input type="tel" style={inputStyle} value={form.phone} onChange={(e) => set("phone", e.target.value)} onBlur={() => handleBlur("phone")} placeholder="+92 300 000 0000" /></Field>
                 <Field label="WhatsApp Number"><input type="tel" style={inputStyle} value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="Leave blank if same as phone" /></Field>
                 <Field label="City *" error={errors.city}><input style={inputStyle} value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="e.g. Faisalabad" /></Field>
                 <Field label="District"><input style={inputStyle} value={form.district} onChange={(e) => set("district", e.target.value)} placeholder="e.g. Faisalabad" /></Field>
@@ -270,8 +335,8 @@ export function MemberRegisterPage() {
                 </div>
               )}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }} className="form-grid">
-                <Field label="Password *" error={errors.password}><input type="password" style={inputStyle} value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="Min. 8 characters" /></Field>
-                <Field label="Confirm Password *" error={errors.confirmPassword}><input type="password" style={inputStyle} value={form.confirmPassword} onChange={(e) => set("confirmPassword", e.target.value)} placeholder="Re-enter password" /></Field>
+                <Field label="Password *" error={errors.password}><input type="password" style={inputStyle} value={form.password} onChange={(e) => set("password", e.target.value)} onBlur={() => handleBlur("password")} placeholder="Create a strong password" /></Field>
+                <Field label="Confirm Password *" error={errors.confirmPassword}><input type="password" style={inputStyle} value={form.confirmPassword} onChange={(e) => set("confirmPassword", e.target.value)} onBlur={() => handleBlur("confirmPassword")} placeholder="Repeat your password" /></Field>
               </div>
             </div>
           )}
@@ -325,9 +390,9 @@ export function MemberRegisterPage() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 20, marginBottom: 24 }} className="doc-grid">
                 {[
                   { key: "photoUrl", label: "Passport Photo *", hint: "Recent photo, white background" },
-                  { key: "cnicFrontUrl", label: "CNIC Front", hint: "Clear scan of front side" },
-                  { key: "cnicBackUrl", label: "CNIC Back", hint: "Clear scan of back side" },
-                  { key: "paymentProofUrl", label: "Payment Proof", hint: "Screenshot or receipt of fee payment" },
+                  { key: "cnicFrontUrl", label: "CNIC Front *", hint: "Clear scan of front side" },
+                  { key: "cnicBackUrl", label: "CNIC Back *", hint: "Clear scan of back side" },
+                  { key: "paymentProofUrl", label: "Payment Proof *", hint: "Screenshot or receipt of fee payment" },
                 ].map(({ key, label, hint }) => (
                   <div key={key}>
                     <label style={labelStyle}>{label}</label>
@@ -367,7 +432,7 @@ export function MemberRegisterPage() {
               <span style={{ color: "#aaa", fontSize: 13 }}>Step {step + 1} of {steps.length}</span>
               {step < steps.length - 1
                 ? <button onClick={next} style={{ backgroundColor: GREEN, color: "white", border: "none", borderRadius: 8, padding: "11px 28px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Next →</button>
-                : <button onClick={submit} style={{ backgroundColor: GOLD, color: "#1a1a1a", border: "none", borderRadius: 8, padding: "11px 28px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Submit Application</button>
+                : <button onClick={submit} disabled={loading} style={{ backgroundColor: loading ? "#e5e7eb" : GOLD, color: loading ? "#9ca3af" : "#1a1a1a", border: "none", borderRadius: 8, padding: "11px 28px", fontWeight: 700, fontSize: 14, cursor: loading ? "wait" : "pointer" }}>{loading ? "Submitting..." : "Submit Application"}</button>
               }
             </div>
           </div>

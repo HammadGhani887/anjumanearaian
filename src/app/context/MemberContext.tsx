@@ -1,51 +1,57 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from "react";
-import { Member, getMembers, saveMembers, getMemberSession, setMemberSession, clearMemberSession } from "../lib/memberStore";
+import { Member } from "../lib/memberStore";
+
+import { apiClient } from "../lib/apiClient";
 
 interface MemberContextType {
   member: Member | null;
-  login: (email: string, password: string) => { ok: boolean; error?: string };
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
-  refresh: () => void;
+  refresh: () => Promise<void>;
 }
 
 const MemberContext = createContext<MemberContextType>({
   member: null,
-  login: () => ({ ok: false }),
+  login: async () => ({ ok: false }),
   logout: () => {},
-  refresh: () => {},
+  refresh: async () => {},
 });
 
 export function MemberProvider({ children }: { children: ReactNode }) {
-  const [member, setMember] = useState<Member | null>(() => {
-    const id = getMemberSession();
-    if (!id) return null;
-    return getMembers().find((m) => m.id === id) ?? null;
-  });
+  const [member, setMember] = useState<Member | null>(null);
 
-  const login = useCallback((email: string, password: string) => {
-    const members = getMembers();
-    const found = members.find(
-      (m) => m.email.toLowerCase() === email.toLowerCase() && m.password === password
-    );
-    if (!found) return { ok: false, error: "Invalid email or password." };
-    if (found.status === "pending") return { ok: false, error: "Your account is pending admin approval." };
-    if (found.status === "rejected") return { ok: false, error: "Your registration was not approved. Contact us for details." };
-    if (found.status === "inactive") return { ok: false, error: "Your account is inactive. Please contact the office." };
-    setMemberSession(found.id);
-    setMember(found);
-    return { ok: true };
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      const data = await apiClient<{ token: string; member: Member }>("/members/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+      });
+      if (data.token) {
+        localStorage.setItem("araian_member_token", data.token);
+        setMember(data.member);
+        return { ok: true };
+      }
+      return { ok: false, error: "Invalid response from server" };
+    } catch (e: any) {
+      return { ok: false, error: e.message || "Invalid email or password." };
+    }
   }, []);
 
   const logout = useCallback(() => {
-    clearMemberSession();
+    localStorage.removeItem("araian_member_token");
     setMember(null);
   }, []);
 
-  const refresh = useCallback(() => {
-    const id = getMemberSession();
-    if (!id) { setMember(null); return; }
-    const updated = getMembers().find((m) => m.id === id) ?? null;
-    setMember(updated);
+  const refresh = useCallback(async () => {
+    const token = localStorage.getItem("araian_member_token");
+    if (!token) { setMember(null); return; }
+    try {
+      const data = await apiClient<Member>("/members/me");
+      setMember(data);
+    } catch (e) {
+      setMember(null);
+      localStorage.removeItem("araian_member_token");
+    }
   }, []);
 
   return (

@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { Heart, CheckCircle, Upload, MessageCircle, DollarSign, Star } from "lucide-react";
-import { getMatrimonials, saveMatrimonials, MatrimonialProfile } from "../lib/matrimonialStore";
+import { Heart, CheckCircle, Upload, DollarSign, Star, Loader2, Send } from "lucide-react";
+import { createMatrimonial, MatrimonialProfile } from "../lib/matrimonialStore";
 import { getSiteSettings } from "../lib/settingsStore";
 import { MultiImageUpload } from "../components/ui/MultiImageUpload";
 
@@ -9,16 +9,22 @@ const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
 
 const blank = {
-  name: "", age: "", gender: "Male", city: "", education: "", profession: "",
+  name: "", age: "", gender: "male", city: "", education: "", profession: "",
   familyBackground: "", requirements: "", contact: "", photoUrl: "", paymentProofUrl: "",
   additionalPhotos: [] as string[], packageId: ""
 };
+
+const API_BASE = "/api";
 
 export function MatrimonialPage() {
   const settings = getSiteSettings();
   const [form, setForm] = useState(blank);
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [submitStep, setSubmitStep] = useState(""); // progress message
+  const [uploading, setUploading] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const isSubmitting = useRef(false); // guard against double submit
 
   useEffect(() => {
     if (!form.packageId && settings.matrimonialPackages && settings.matrimonialPackages.length > 0) {
@@ -33,19 +39,32 @@ export function MatrimonialPage() {
     }
   };
 
-  const handleFileUpload = (key: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (key: string) => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setErrors((err) => ({ ...err, [key]: "File size must be less than 2MB" }));
+    if (file.size > 5 * 1024 * 1024) {
+      setErrors((err) => ({ ...err, [key]: "File size must be less than 5MB" }));
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      f(key, reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    setUploading(u => ({ ...u, [key]: true }));
+    setErrors(err => ({ ...err, [key]: "" }));
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: fd });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Upload failed");
+      }
+      const { url } = await res.json();
+      // Use relative URL — vite proxy handles /uploads -> backend
+      f(key, url);
+    } catch (err: any) {
+      setErrors(er => ({ ...er, [key]: err.message || "Upload failed. Try again." }));
+    } finally {
+      setUploading(u => ({ ...u, [key]: false }));
+    }
   };
 
   const validate = () => {
@@ -62,37 +81,46 @@ export function MatrimonialPage() {
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // ── Double-submit guard ──────────────────────────────────────
+    if (isSubmitting.current || loading) return;
+
     if (!validate()) {
       window.scrollTo({ top: 200, behavior: "smooth" });
       return;
     }
 
-    const list = getMatrimonials();
-    const newProfile: MatrimonialProfile = {
-      id: `mat_${Date.now()}`,
-      name: form.name,
-      gender: form.gender,
-      age: form.age,
-      city: form.city,
-      education: form.education,
-      profession: form.profession,
-      familyBackground: form.familyBackground,
-      contact: form.contact,
-      requirements: form.requirements,
-      photoUrl: form.photoUrl,
-      paymentProofUrl: form.paymentProofUrl,
-      additionalPhotos: form.additionalPhotos,
-      packageId: form.packageId,
-      status: "pending",
-      paymentStatus: "pending",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
+    isSubmitting.current = true;
+    setLoading(true);
+    setSubmitStep("Saving your profile...");
 
-    saveMatrimonials([...list, newProfile]);
-    setSubmitted(true);
+    try {
+      // Small artificial delay so user sees the step message
+      await new Promise(r => setTimeout(r, 400));
+      setSubmitStep("Submitting to Anjuman committee...");
+      await createMatrimonial(form as any);
+      setSubmitStep("Done!");
+      await new Promise(r => setTimeout(r, 300));
+      setSubmitted(true);
+    } catch (err: any) {
+      if (err.details) {
+        const backendErrors: Record<string, string> = {};
+        for (const key in err.details) {
+          backendErrors[key] = err.details[key][0];
+        }
+        setErrors(backendErrors);
+        window.scrollTo({ top: 300, behavior: "smooth" });
+      } else {
+        setErrors({ form: err.message || "Submission failed. Please try again." });
+        window.scrollTo({ top: 200, behavior: "smooth" });
+      }
+    } finally {
+      setLoading(false);
+      setSubmitStep("");
+      isSubmitting.current = false;
+    }
   };
 
   const inputStyle: React.CSSProperties = {
@@ -115,7 +143,7 @@ export function MatrimonialPage() {
         </div>
       </div>
 
-      <section style={{ maxWidth: 900, margin: "0 auto", padding: "56px 24px" }}>
+      <section style={{ maxWidth: 900, margin: "0 auto", padding: "40px 16px" }} className="matrimonial-section">
         {submitted ? (
           <div style={{ textAlign: "center", padding: "64px 0" }}>
             <CheckCircle size={56} color={GREEN} style={{ margin: "0 auto 16px" }} />
@@ -189,7 +217,29 @@ export function MatrimonialPage() {
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} style={{ backgroundColor: "white", borderRadius: 14, padding: "36px 32px", boxShadow: "0 4px 24px rgba(0,0,0,0.07)", border: `1px solid rgba(26,77,46,0.08)` }}>
+            {/* ── Submitting overlay banner ────────────────── */}
+            {loading && (
+              <div style={{
+                backgroundColor: GREEN, color: "white", borderRadius: 10,
+                padding: "14px 20px", marginBottom: 16,
+                display: "flex", alignItems: "center", gap: 12,
+                boxShadow: "0 4px 16px rgba(26,77,46,0.25)",
+                animation: "fadeSlideIn 0.25s ease"
+              }}>
+                <Loader2 size={20} className="spin" />
+                <div>
+                  <p style={{ margin: 0, fontWeight: 700, fontSize: 14 }}>جمع ہو رہا ہے...</p>
+                  <p style={{ margin: 0, fontSize: 12, opacity: 0.85 }}>{submitStep}</p>
+                </div>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} style={{ backgroundColor: "white", borderRadius: 14, padding: "32px 28px", boxShadow: "0 4px 24px rgba(0,0,0,0.07)", border: `1px solid rgba(26,77,46,0.08)`, opacity: loading ? 0.55 : 1, pointerEvents: loading ? "none" : "auto", transition: "opacity 0.2s", position: "relative" }} className="matrimonial-form">
+              {errors.form && (
+                <div style={{ backgroundColor: "#fee2e2", color: "#dc2626", padding: "12px 16px", borderRadius: 8, marginBottom: 24, fontSize: 14, fontWeight: 600 }}>
+                  {errors.form}
+                </div>
+              )}
               <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 20, paddingBottom: 10, borderBottom: `2px solid #f0f0f0` }}>Candidate Information</h3>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }} className="form-2col">
                 <div>
@@ -205,8 +255,8 @@ export function MatrimonialPage() {
                 <div>
                   <label style={labelStyle}>Gender *</label>
                   <select style={inputStyle} value={form.gender} onChange={(e) => f("gender", e.target.value)}>
-                    <option>Male</option>
-                    <option>Female</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
                   </select>
                 </div>
                 <div>
@@ -246,8 +296,13 @@ export function MatrimonialPage() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 24 }} className="form-2col">
                 <div>
                   <label style={labelStyle}>Candidate Photo (Optional)</label>
-                  <label style={{ display: "block", border: `2px dashed ${form.photoUrl ? GOLD : "rgba(26,77,46,0.2)"}`, borderRadius: 10, padding: "16px 12px", textAlign: "center", cursor: "pointer", backgroundColor: form.photoUrl ? "#fff9ef" : "#fafaf8" }}>
-                    {form.photoUrl ? (
+                  <label style={{ display: "block", border: `2px dashed ${form.photoUrl ? GOLD : "rgba(26,77,46,0.2)"}`, borderRadius: 10, padding: "16px 12px", textAlign: "center", cursor: uploading.photoUrl ? "wait" : "pointer", backgroundColor: form.photoUrl ? "#fff9ef" : "#fafaf8", opacity: uploading.photoUrl ? 0.7 : 1 }}>
+                    {uploading.photoUrl ? (
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                        <Loader2 size={22} color={GREEN} className="spin" />
+                        <p style={{ color: GREEN, fontSize: 12, margin: 0 }}>Uploading...</p>
+                      </div>
+                    ) : form.photoUrl ? (
                       <img src={form.photoUrl} alt="candidate preview" style={{ width: "100%", height: 90, objectFit: "contain", borderRadius: 6 }} />
                     ) : (
                       <div>
@@ -255,14 +310,19 @@ export function MatrimonialPage() {
                         <p style={{ color: "#9ca3af", fontSize: 12, margin: 0 }}>Click to upload Photo</p>
                       </div>
                     )}
-                    <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleFileUpload("photoUrl")} />
+                    <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleFileUpload("photoUrl")} disabled={uploading.photoUrl} />
                   </label>
                 </div>
 
                 <div>
                   <label style={labelStyle}>Payment Proof Receipt *</label>
-                  <label style={{ display: "block", border: `2px dashed ${form.paymentProofUrl ? GOLD : "rgba(26,77,46,0.2)"}`, borderRadius: 10, padding: "16px 12px", textAlign: "center", cursor: "pointer", backgroundColor: form.paymentProofUrl ? "#fff9ef" : "#fafaf8" }}>
-                    {form.paymentProofUrl ? (
+                  <label style={{ display: "block", border: `2px dashed ${form.paymentProofUrl ? GOLD : errors.paymentProofUrl ? "#dc2626" : "rgba(26,77,46,0.2)"}`, borderRadius: 10, padding: "16px 12px", textAlign: "center", cursor: uploading.paymentProofUrl ? "wait" : "pointer", backgroundColor: form.paymentProofUrl ? "#fff9ef" : "#fafaf8", opacity: uploading.paymentProofUrl ? 0.7 : 1 }}>
+                    {uploading.paymentProofUrl ? (
+                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                        <Loader2 size={22} color={GREEN} className="spin" />
+                        <p style={{ color: GREEN, fontSize: 12, margin: 0 }}>Uploading...</p>
+                      </div>
+                    ) : form.paymentProofUrl ? (
                       <img src={form.paymentProofUrl} alt="payment proof preview" style={{ width: "100%", height: 90, objectFit: "contain", borderRadius: 6 }} />
                     ) : (
                       <div>
@@ -270,7 +330,7 @@ export function MatrimonialPage() {
                         <p style={{ color: "#9ca3af", fontSize: 12, margin: 0 }}>Upload Payment Receipt</p>
                       </div>
                     )}
-                    <input type="file" accept="image/*" style={{ display: "none" }} onChange={handleFileUpload("paymentProofUrl")} />
+                    <input type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={handleFileUpload("paymentProofUrl")} disabled={uploading.paymentProofUrl} />
                   </label>
                   {errors.paymentProofUrl && <span style={{ color: "#dc2626", fontSize: 12 }}>{errors.paymentProofUrl}</span>}
                 </div>
@@ -305,9 +365,33 @@ export function MatrimonialPage() {
                 </div>
               </div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                <button type="submit" style={{ backgroundColor: GREEN, color: "white", border: "none", borderRadius: 8, padding: "12px 36px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
-                  Submit Matrimonial Profile
+              <div className="submit-row" style={{ display: "flex", justifyContent: "flex-end", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+                {loading && (
+                  <span style={{ color: GREEN, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                    <Loader2 size={15} className="spin" />
+                    {submitStep || "Please wait..."}
+                  </span>
+                )}
+                <button
+                  type="submit"
+                  disabled={loading || Object.values(uploading).some(Boolean)}
+                  style={{
+                    backgroundColor: loading ? "#6b9a7a" : GREEN,
+                    color: "white", border: "none", borderRadius: 8,
+                    padding: "13px 32px", fontWeight: 700, fontSize: 14,
+                    cursor: loading ? "not-allowed" : "pointer",
+                    display: "flex", alignItems: "center", gap: 8,
+                    transition: "all 0.2s", minWidth: 200, justifyContent: "center",
+                    boxShadow: loading ? "none" : "0 4px 12px rgba(26,77,46,0.25)"
+                  }}
+                >
+                  {loading ? (
+                    <><Loader2 size={16} className="spin" /> Submitting...</>
+                  ) : Object.values(uploading).some(Boolean) ? (
+                    <><Loader2 size={16} className="spin" /> Uploading files...</>
+                  ) : (
+                    <><Send size={16} /> Submit Matrimonial Profile</>
+                  )}
                 </button>
               </div>
             </form>
@@ -316,10 +400,49 @@ export function MatrimonialPage() {
       </section>
 
       <style>{`
+        /* ── Mobile Responsiveness ── */
         @media (max-width: 640px) {
+          .matrimonial-section {
+            padding: 24px 12px !important;
+          }
+          .matrimonial-form {
+            padding: 20px 16px !important;
+            border-radius: 10px !important;
+          }
           .form-2col, .payment-cols {
             grid-template-columns: 1fr !important;
           }
+          .submit-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+          }
+          .submit-row button {
+            width: 100% !important;
+            min-width: unset !important;
+            justify-content: center !important;
+          }
+          .submit-row span {
+            justify-content: center !important;
+            text-align: center;
+          }
+        }
+        /* ── Animations ── */
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .spin {
+          animation: spin 0.9s linear infinite;
+        }
+        @keyframes fadeSlideIn {
+          from { opacity: 0; transform: translateY(-8px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        /* ── Inputs focus ── */
+        input:focus, select:focus, textarea:focus {
+          outline: none;
+          border-color: #1a4d2e !important;
+          box-shadow: 0 0 0 3px rgba(26,77,46,0.1);
         }
       `}</style>
     </div>

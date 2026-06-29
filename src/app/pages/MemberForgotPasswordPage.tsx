@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { PageHeader } from "../components/PageHeader";
 import { Mail, ArrowLeft, User, MessageCircle, FileText, Send, CheckCircle } from "lucide-react";
 import { getSiteSettings } from "../lib/settingsStore";
-import { getMessages, saveMessages } from "../lib/messageStore";
+import { createMessage } from "../lib/messageStore";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -23,30 +23,31 @@ export function MemberForgotPasswordPage() {
     return `Assalam-o-Alaikum Admin,\n\nI need to reset my Anjuman-e-Araian Member Portal password.\n\n*My Details:*\n- *Name:* ${name}\n- *Email:* ${email}\n- *Message:* ${message}`;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!name || !email) {
       alert("Please fill in your Name and Email first.");
       return;
     }
-    const messages = getMessages();
-    saveMessages([{
-      id: Date.now().toString(),
-      type: "forgot_password",
-      name,
-      email,
-      message,
-      status: "unread",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }, ...messages]);
+    
+    try {
+      await createMessage({
+        type: "forgot_password",
+        name,
+        email,
+        message,
+      });
 
-    setSent(true);
-    setTimeout(() => {
-      setSent(false);
-      setName("");
-      setEmail("");
-      setMessage("I forgot my password for the Anjuman member portal. Please reset my password and send me a temporary password.");
-    }, 5000);
+      setSent(true);
+      setTimeout(() => {
+        setSent(false);
+        setName("");
+        setEmail("");
+        setMessage("I forgot my password for the Anjuman member portal. Please reset my password and send me a temporary password.");
+      }, 5000);
+    } catch (err) {
+      console.error("Failed to send request", err);
+      alert("Failed to send request. Please try again.");
+    }
   };
 
   const handleWhatsApp = () => {

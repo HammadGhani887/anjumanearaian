@@ -28,19 +28,9 @@ export interface Business {
   adminNote?: string;
 }
 
-const BUSINESS_STORE_KEY = "araian_businesses_v1";
+import { apiClient } from "./apiClient";
 
-export function getBusinesses(): Business[] {
-  try {
-    const data = JSON.parse(localStorage.getItem(BUSINESS_STORE_KEY) || "null");
-    if (Array.isArray(data)) return data;
-  } catch {}
-  return getMockBusinesses();
-}
-
-export function saveBusinesses(businesses: Business[]) {
-  localStorage.setItem(BUSINESS_STORE_KEY, JSON.stringify(businesses));
-}
+// Removed localStorage helper functions getBusinesses, saveBusinesses, getMockBusinesses
 
 export const businessCategories = [
   "Agriculture and Farming",
@@ -87,54 +77,35 @@ export const paymentStatusColors: Record<PaymentStatus, { bg: string; text: stri
   rejected: { bg: "#fee2e2", text: "#b91c1c", label: "Payment Rejected" }
 };
 
-function getMockBusinesses(): Business[] {
-  const mock: Business[] = [
-    {
-      id: "b_1",
-      businessName: "Al-Araian Agri Solutions",
-      ownerName: "Chaudhry Kamran Arain",
-      category: "Agriculture and Farming",
-      city: "Faisalabad",
-      address: "Sargodha Road, near bypass, Faisalabad",
-      phone: "+92 300 865 1234",
-      whatsapp: "+92 300 865 1234",
-      email: "info@araianagri.com",
-      website: "www.araianagri.com",
-      socialLinks: "facebook.com/araianagri",
-      logoUrl: "",
-      description: "Providing modern drip irrigation systems, high-quality seeds, and advanced fertilizer consultations to farmers across Punjab.",
-      productsServices: "Drip Irrigation Setup, Hybrid Seeds, Organic Pesticides",
-      discountOffer: "10% Flat Discount for Anjuman Members",
-      sponsorshipPackage: "premium",
-      paymentProofUrl: "",
-      status: "approved",
-      paymentStatus: "verified",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    },
-    {
-      id: "b_2",
-      businessName: "Arain Cotton Mills",
-      ownerName: "Mian Sajid Araian",
-      category: "Textiles and Clothing",
-      city: "Lahore",
-      address: "Multan Road Industrial Area, Lahore",
-      phone: "+92 300 456 7890",
-      whatsapp: "+92 300 456 7890",
-      email: "contact@araincotton.com",
-      website: "www.araincotton.com",
-      socialLinks: "linkedin.com/company/araincotton",
-      logoUrl: "",
-      description: "Leading manufacturer and exporter of premium yarn and processed cotton fabric.",
-      productsServices: "Combed Yarn, Grey Fabric, Cotton Processing",
-      discountOffer: "5% Discount on Bulk Orders for Members",
-      sponsorshipPackage: "vip",
-      paymentProofUrl: "",
-      status: "approved",
-      paymentStatus: "verified",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    }
-  ];
-  return mock;
+export async function fetchAllBusinesses(page: number = 1, limit: number = 10, includePending: boolean = false) {
+  const endpoint = includePending ? `/businesses?page=${page}&limit=${limit}` : `/businesses/published?page=${page}&limit=${limit}`;
+  const res = (await apiClient(endpoint)) as any;
+  return { data: res.businesses as Business[], total: res.pagination.total, totalPages: res.pagination.totalPages };
+}
+
+export async function createBusiness(data: Omit<Business, "id" | "createdAt" | "updatedAt" | "status" | "paymentStatus">) {
+  return apiClient("/businesses/submit", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function updateBusinessStatus(id: string, status: BusinessStatus, paymentStatus?: PaymentStatus, adminNote?: string) {
+  return apiClient(`/businesses/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status, paymentStatus, adminNote }),
+  });
+}
+
+export async function updateBusiness(id: string, partial: Partial<Business>) {
+  return apiClient(`/businesses/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(partial),
+  });
+}
+
+export async function deleteBusiness(id: string) {
+  return apiClient(`/businesses/${id}`, {
+    method: "DELETE",
+  });
 }
