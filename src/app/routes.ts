@@ -29,6 +29,10 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 
 export const router = createBrowserRouter([
   {
+    path: "admin",
+    Component: AdminPage,
+  },
+  {
     Component: Layout,
     children: [
       { index: true, Component: HomePage },
@@ -49,7 +53,6 @@ export const router = createBrowserRouter([
       { path: "overseas", Component: OverseasPage },
       { path: "contact", Component: ContactPage },
       { path: "matrimonial", Component: MatrimonialPage },
-      { path: "admin", Component: AdminPage },
       { path: "business", Component: BusinessPage },
       { path: "business/submit", Component: BusinessSubmitPage },
       { path: "member/register", Component: MemberRegisterPage },

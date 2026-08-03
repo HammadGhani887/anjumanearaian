@@ -56,7 +56,7 @@ export function PresidentMessagePage() {
               <p style={{ color: "#888", fontSize: 14, margin: "4px 0 0 0" }}>Central President, Anjuman-e-Araian Pakistan</p>
             </div>
             <div style={{ fontSize: 64, color: GOLD, lineHeight: 1, fontFamily: "Georgia, serif", marginBottom: -10, opacity: 0.4 }}>"</div>
-            <div 
+            <div dir="auto"
               style={{ color: "#444", lineHeight: 1.95, fontSize: 15, marginBottom: 24 }}
               dangerouslySetInnerHTML={{ __html: msg.body }}
             />

@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import { useNavigate, Link } from "react-router";
 import { useAdmin } from "../context/AdminContext";
-import { Shield, Eye, EyeOff, LogOut, Newspaper, CalendarDays, CheckCircle, XCircle, Clock, Edit2, Trash2, Plus, X, ArrowRight, Users, UserCheck, UserX, AlertCircle, Briefcase, DollarSign, MessageCircle, Heart, Globe, Settings, Image as ImageIcon, Crown, Star, Upload, ChevronLeft, ChevronRight, Phone, Mail, PieChart, BarChart3, Settings2 } from "lucide-react";
+import { Shield, Eye, EyeOff, LogOut, Newspaper, CalendarDays, CheckCircle, XCircle, Clock, Edit2, Trash2, Plus, X, ArrowRight, Users, UserCheck, UserX, AlertCircle, Briefcase, DollarSign, MessageCircle, Heart, Globe, Settings, Image as ImageIcon, Crown, Star, Upload, ChevronLeft, ChevronRight, Phone, Mail, PieChart, BarChart3, Settings2, LayoutDashboard, ShieldAlert } from "lucide-react";
 import { fetchAllContent, createContent, updateContent, deleteContent, NewsItem, EventItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
 import { fetchAllMembers, updateMemberStatus, updateMember, deleteMember, statusColors as mStatusColors, Member, MemberStatus, MemberVisibility } from "../lib/memberStore";
 import { fetchAllBusinesses, updateBusinessStatus, updateBusiness, deleteBusiness, businessStatusColors, paymentStatusColors, Business, BusinessStatus, PaymentStatus, sponsorshipPackages } from "../lib/businessStore";
@@ -110,10 +110,10 @@ function Dashboard() {
   const { logout, role } = useAdmin();
   const navigate = useNavigate();
   const getInitialTab = () => {
-    if (role === "welfare_manager") return "members";
-    return "news";
+    if (role === "welfare_manager") return "dashboard";
+    return "dashboard";
   };
-  const [tab, setTab] = useState<"news" | "events" | "members" | "businesses" | "matrimonial" | "leadership" | "media" | "overseas" | "settings" | "messages" | "analytics" | "admins">(getInitialTab);
+  const [tab, setTab] = useState<"dashboard" | "news" | "events" | "members" | "businesses" | "matrimonial" | "leadership" | "media" | "overseas" | "settings" | "messages" | "analytics" | "admins">(getInitialTab as any);
 
   // Messages state
   const [messages, setMessages] = useState<MessageRequest[]>([]);
@@ -128,7 +128,7 @@ function Dashboard() {
       const res = await fetchAllMessages(page, adminLimit, messageDateFilter);
       setMessages(res.data);
       setMessagesTotalPages(res.totalPages);
-    } catch (err) { }
+    } catch (err) {}
   };
 
   useEffect(() => {
@@ -301,7 +301,7 @@ function Dashboard() {
       setMembers(prev => prev.map(p => p.id === id ? { ...p, isFeatured: !m.isFeatured } : p));
       try {
         await updateMember(id, { isFeatured: !m.isFeatured });
-      } catch (e) {
+      } catch(e) {
         setMembers(prev => prev.map(p => p.id === id ? { ...p, isFeatured: m.isFeatured } : p));
         console.error("Failed to toggle member isFeatured", e);
       }
@@ -338,7 +338,7 @@ function Dashboard() {
       setMembers(prev => prev.map(p => p.id === id ? { ...p, isFeaturedPortal: !m.isFeaturedPortal } : p));
       try {
         await updateMember(id, { isFeaturedPortal: !m.isFeaturedPortal });
-      } catch (e) {
+      } catch(e) {
         setMembers(prev => prev.map(p => p.id === id ? { ...p, isFeaturedPortal: m.isFeaturedPortal } : p));
         console.error("Failed to toggle member isFeaturedPortal", e);
       }
@@ -488,1331 +488,1371 @@ function Dashboard() {
     loadContent();
   };
 
-  // Pagination configuration
-  const adminLimit = 10;
-  const [newsPage, setNewsPage] = useState(1);
-  const [eventsPage, setEventsPage] = useState(1);
-  const [membersPage, setMembersPage] = useState(1);
-  const [businessesPage, setBusinessesPage] = useState(1);
-  const [matrimonialsPage, setMatrimonialsPage] = useState(1);
+// Pagination configuration
+const adminLimit = 10;
+const [newsPage, setNewsPage] = useState(1);
+const [eventsPage, setEventsPage] = useState(1);
+const [membersPage, setMembersPage] = useState(1);
+const [businessesPage, setBusinessesPage] = useState(1);
+const [matrimonialsPage, setMatrimonialsPage] = useState(1);
 
-  // Reset pagination when active filter categories change
-  useEffect(() => { setNewsPage(1); }, [news.length]);
-  useEffect(() => { setEventsPage(1); }, [events.length]);
-  useEffect(() => { setMembersPage(1); }, [memberStatusFilter]);
-  useEffect(() => { setBusinessesPage(1); }, [businessStatusFilter]);
-  useEffect(() => { setMatrimonialsPage(1); }, [matrimonialStatusFilter]);
-
-
-  // Memoized collections
-  const sortedNews = useMemo(() => {
-    return [...news].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [news]);
-  const paginatedNews = useMemo(() => {
-    return paginateData(sortedNews, newsPage, adminLimit);
-  }, [sortedNews, newsPage]);
-
-  const sortedEvents = useMemo(() => {
-    return [...events].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  }, [events]);
-  const paginatedEvents = useMemo(() => {
-    return paginateData(sortedEvents, eventsPage, adminLimit);
-  }, [sortedEvents, eventsPage]);
-
-  const filteredMembers = useMemo(() => {
-    return members
-      .filter((m) => memberStatusFilter === "all" || m.status === memberStatusFilter)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [members, memberStatusFilter]);
-  const paginatedMembers = useMemo(() => {
-    return paginateData(filteredMembers, membersPage, adminLimit);
-  }, [filteredMembers, membersPage]);
-
-  const filteredBusinesses = useMemo(() => {
-    return businesses
-      .filter((b) => businessStatusFilter === "all" || b.status === businessStatusFilter)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [businesses, businessStatusFilter]);
-  const paginatedBusinesses = useMemo(() => {
-    return paginateData(filteredBusinesses, businessesPage, adminLimit);
-  }, [filteredBusinesses, businessesPage]);
-
-  const filteredMatrimonials = useMemo(() => {
-    return matrimonials
-      .filter((m) => matrimonialStatusFilter === "all" || m.status === matrimonialStatusFilter)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [matrimonials, matrimonialStatusFilter]);
-  const paginatedMatrimonials = useMemo(() => {
-    return paginateData(filteredMatrimonials, matrimonialsPage, adminLimit);
-  }, [filteredMatrimonials, matrimonialsPage]);
+// Reset pagination when active filter categories change
+useEffect(() => { setNewsPage(1); }, [news.length]);
+useEffect(() => { setEventsPage(1); }, [events.length]);
+useEffect(() => { setMembersPage(1); }, [memberStatusFilter]);
+useEffect(() => { setBusinessesPage(1); }, [businessStatusFilter]);
+useEffect(() => { setMatrimonialsPage(1); }, [matrimonialStatusFilter]);
 
 
+// Memoized collections
+const sortedNews = useMemo(() => {
+  return [...news].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}, [news]);
+const paginatedNews = useMemo(() => {
+  return paginateData(sortedNews, newsPage, adminLimit);
+}, [sortedNews, newsPage]);
 
-  const stats = [
-    { icon: Newspaper, label: "Total News", value: news.length, sub: `${news.filter((n) => n.status === "published").length} published` },
-    { icon: CalendarDays, label: "Total Events", value: events.length, sub: `${events.filter((e) => e.status === "published").length} published` },
-    { icon: Users, label: "Total Members", value: members.length, sub: `${members.filter((m) => m.status === "approved").length} approved` },
-    { icon: Briefcase, label: "Total Businesses", value: businesses.length, sub: `${businesses.filter((b) => b.status === "pending").length} pending approval` },
-    { icon: MessageCircle, label: "Total Messages", value: messages.length, sub: `${messages.filter((m) => m.status === "unread").length} unread` },
-  ];
+const sortedEvents = useMemo(() => {
+  return [...events].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}, [events]);
+const paginatedEvents = useMemo(() => {
+  return paginateData(sortedEvents, eventsPage, adminLimit);
+}, [sortedEvents, eventsPage]);
 
-  return (
-    <div style={{ backgroundColor: "#f8f5ef", minHeight: "100vh" }}>
-      {/* Admin header bar */}
-      <div style={{ backgroundColor: GREEN, padding: "14px 24px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ width: 40, height: 40, borderRadius: "50%", backgroundColor: GOLD, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Shield size={20} color={GREEN} />
+const filteredMembers = useMemo(() => {
+  return members
+    .filter((m) => memberStatusFilter === "all" || m.status === memberStatusFilter)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}, [members, memberStatusFilter]);
+const paginatedMembers = useMemo(() => {
+  return paginateData(filteredMembers, membersPage, adminLimit);
+}, [filteredMembers, membersPage]);
+
+const filteredBusinesses = useMemo(() => {
+  return businesses
+    .filter((b) => businessStatusFilter === "all" || b.status === businessStatusFilter)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}, [businesses, businessStatusFilter]);
+const paginatedBusinesses = useMemo(() => {
+  return paginateData(filteredBusinesses, businessesPage, adminLimit);
+}, [filteredBusinesses, businessesPage]);
+
+const filteredMatrimonials = useMemo(() => {
+  return matrimonials
+    .filter((m) => matrimonialStatusFilter === "all" || m.status === matrimonialStatusFilter)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}, [matrimonials, matrimonialStatusFilter]);
+const paginatedMatrimonials = useMemo(() => {
+  return paginateData(filteredMatrimonials, matrimonialsPage, adminLimit);
+}, [filteredMatrimonials, matrimonialsPage]);
+
+
+
+const stats = [
+  { icon: Newspaper, label: "Total News", value: news.length, sub: `${news.filter((n) => n.status === "published").length} published` },
+  { icon: CalendarDays, label: "Total Events", value: events.length, sub: `${events.filter((e) => e.status === "published").length} published` },
+  { icon: Users, label: "Total Members", value: members.length, sub: `${members.filter((m) => m.status === "approved").length} approved` },
+  { icon: Briefcase, label: "Total Businesses", value: businesses.length, sub: `${businesses.filter((b) => b.status === "pending").length} pending approval` },
+  { icon: MessageCircle, label: "Total Messages", value: messages.length, sub: `${messages.filter((m) => m.status === "unread").length} unread` },
+];
+
+return (
+  <div style={{ display: "flex", backgroundColor: "#f8f5ef", minHeight: "100vh" }}>
+    {/* Sidebar */}
+    <aside style={{ width: 260, backgroundColor: "white", borderRight: "1px solid #eee", display: "flex", flexDirection: "column", position: "fixed", height: "100vh", overflowY: "auto", zIndex: 10 }}>
+      {/* Sidebar Header */}
+      <div style={{ padding: "24px", backgroundColor: GREEN, display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ width: 36, height: 36, borderRadius: "50%", backgroundColor: GOLD, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Shield size={18} color={GREEN} />
           </div>
           <div>
-            <p style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, margin: 0 }}>Admin Dashboard</p>
-            <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, margin: 0 }}>
-              Anjuman-e-Araian Management — {role?.replace("_", " ").toUpperCase()}
+            <p style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: 16, fontWeight: 700, margin: 0, lineHeight: 1.2 }}>Admin Panel</p>
+            <p style={{ color: "rgba(255,255,255,0.7)", fontSize: 11, margin: 0, textTransform: "uppercase", letterSpacing: "0.05em", marginTop: 2 }}>
+              {role?.replace("_", " ")}
             </p>
           </div>
         </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <Link to="/" style={{ color: "rgba(255,255,255,0.75)", fontSize: 13, textDecoration: "none", display: "flex", alignItems: "center", gap: 5 }}>
-            <ArrowRight size={14} /> View Site
-          </Link>
-          <button onClick={() => { logout(); navigate("/"); }} style={{ display: "flex", alignItems: "center", gap: 8, backgroundColor: "rgba(255,255,255,0.1)", color: "white", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 8, padding: "8px 16px", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
-            <LogOut size={14} /> Logout
-          </button>
-        </div>
       </div>
+      
+      {/* Navigation Links */}
+      <nav style={{ flex: 1, padding: "24px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8, paddingLeft: 12 }}>Menu</div>
+        {(() => {
+          const all = [
+            ["dashboard", "Dashboard", <LayoutDashboard size={18} />],
+            ["news", "News & Updates", <Newspaper size={18} />],
+            ["events", "Events", <CalendarDays size={18} />],
+            ["members", `Members ${members.filter((m) => m.status === "pending").length > 0 ? `(${members.filter((m) => m.status === "pending").length})` : ""}`, <Users size={18} />],
+            ["businesses", `Businesses ${businesses.filter((b) => b.status === "pending").length > 0 ? `(${businesses.filter((b) => b.status === "pending").length})` : ""}`, <Briefcase size={18} />],
+            ["matrimonial", `Matrimonial ${matrimonials.filter((m) => m.status === "pending").length > 0 ? `(${matrimonials.filter((m) => m.status === "pending").length})` : ""}`, <Heart size={18} />],
+            ["leadership", "Leadership", <Crown size={18} />],
+            ["media", "Media Gallery", <ImageIcon size={18} />],
+            ["overseas", "Overseas Chapters", <Globe size={18} />],
+            ["settings", "Site Settings", <Settings size={18} />],
+            ["analytics", "Revenue Analytics", <BarChart3 size={18} />],
+            ["messages", `Messages ${messages.filter((m) => m.status === "unread").length > 0 ? `(${messages.filter((m) => m.status === "unread").length})` : ""}`, <MessageCircle size={18} />],
+            ["admins", "Admin Users", <ShieldAlert size={18} />],
+          ] as const;
 
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 24px" }}>
-        {/* Stats cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 20, marginBottom: 32 }} className="stats-grid">
-          {stats.map(({ icon: Icon, label, value, sub }) => (
-            <div key={label} style={{ backgroundColor: "white", borderRadius: 12, padding: "22px 24px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", borderTop: `3px solid ${GOLD}` }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: "#f0f7f3", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Icon size={18} color={GREEN} />
-                </div>
-                <span style={{ color: "#888", fontSize: 13 }}>{label}</span>
-              </div>
-              <div style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 32, fontWeight: 700, lineHeight: 1 }}>{value}</div>
-              <div style={{ color: "#aaa", fontSize: 12, marginTop: 4 }}>{sub}</div>
-            </div>
-          ))}
+          const allowed = role === "content_manager"
+            ? all.filter(([t]) => t === "dashboard" || t === "news" || t === "events" || t === "media")
+            : role === "welfare_manager"
+              ? all.filter(([t]) => t === "dashboard" || t === "members" || t === "businesses" || t === "matrimonial")
+              : all;
+
+          return allowed.map(([t, label, icon]) => (
+            <button 
+              key={t} 
+              onClick={() => setTab(t as any)} 
+              style={{ 
+                display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 8, border: "none", cursor: "pointer", 
+                backgroundColor: tab === t ? "#f0f7f3" : "transparent", 
+                color: tab === t ? GREEN : "#555", 
+                fontWeight: tab === t ? 700 : 600, 
+                fontSize: 14, fontFamily: "'Lato', sans-serif", position: "relative", textAlign: "left", transition: "all 0.2s" 
+              }}
+            >
+              <div style={{ color: tab === t ? GREEN : "#888", display: "flex" }}>{icon}</div>
+              {label}
+              
+              {t === "members" && members.filter((m) => m.status === "pending").length > 0 && (
+                <span style={{ position: "absolute", top: "50%", transform: "translateY(-50%)", right: 16, width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
+              )}
+              {t === "businesses" && businesses.filter((b) => b.status === "pending").length > 0 && (
+                <span style={{ position: "absolute", top: "50%", transform: "translateY(-50%)", right: 16, width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
+              )}
+              {t === "matrimonial" && matrimonials.filter((m) => m.status === "pending").length > 0 && (
+                <span style={{ position: "absolute", top: "50%", transform: "translateY(-50%)", right: 16, width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
+              )}
+              {t === "messages" && messages.filter((m) => m.status === "unread").length > 0 && (
+                <span style={{ position: "absolute", top: "50%", transform: "translateY(-50%)", right: 16, width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
+              )}
+            </button>
+          ));
+        })()}
+      </nav>
+
+      {/* Sidebar Footer */}
+      <div style={{ padding: "20px 24px", borderTop: "1px solid #eee", display: "flex", flexDirection: "column", gap: 12 }}>
+        <button onClick={() => { logout(); window.location.href = "/"; }} style={{ display: "flex", alignItems: "center", gap: 8, backgroundColor: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: 8, padding: "10px 16px", fontWeight: 700, fontSize: 13, cursor: "pointer", width: "100%", justifyContent: "center" }}>
+          <LogOut size={16} /> Logout
+        </button>
+      </div>
+    </aside>
+
+    {/* Main Content Area */}
+    <main style={{ flex: 1, marginLeft: 260, display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      
+      {/* Top Header */}
+      <header style={{ backgroundColor: "white", padding: "18px 32px", borderBottom: "1px solid #eee", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, zIndex: 5 }}>
+        <h1 style={{ color: "#333", fontSize: 18, fontWeight: 700, margin: 0, textTransform: "capitalize" }}>
+          {tab === "dashboard" ? "Dashboard Overview" : tab.replace("-", " ")}
+        </h1>
+        <div style={{ fontSize: 12, color: "#888", fontWeight: 600 }}>
+          Welcome back, {role?.replace("_", " ")}
         </div>
+      </header>
 
-        {/* Tab switcher */}
-        <div style={{ display: "flex", gap: 0, marginBottom: 24, backgroundColor: "white", borderRadius: 10, padding: 4, boxShadow: "0 2px 8px rgba(0,0,0,0.05)", width: "fit-content", flexWrap: "wrap" }}>
-          {(() => {
-            const all = [
-              ["news", "News and Announcements"],
-              ["events", "Events"],
-              ["members", `Members ${members.filter((m) => m.status === "pending").length > 0 ? `(${members.filter((m) => m.status === "pending").length} pending)` : ""}`],
-              ["businesses", `Businesses ${businesses.filter((b) => b.status === "pending").length > 0 ? `(${businesses.filter((b) => b.status === "pending").length} pending)` : ""}`],
-              ["matrimonial", `Matrimonial ${matrimonials.filter((m) => m.status === "pending").length > 0 ? `(${matrimonials.filter((m) => m.status === "pending").length} pending)` : ""}`],
-              ["leadership", "Leadership"],
-              ["media", "Media Gallery"],
-              ["overseas", "Overseas Chapters"],
-              ["settings", "Site Settings"],
-              ["analytics", "Revenue Analytics"],
-              ["messages", `Messages ${messages.filter((m) => m.status === "unread").length > 0 ? `(${messages.filter((m) => m.status === "unread").length} unread)` : ""}`],
-              ["admins", "Admin Users"],
-            ] as const;
-
-            const allowed = role === "content_manager"
-              ? all.filter(([t]) => t === "news" || t === "events" || t === "media")
-              : role === "welfare_manager"
-                ? all.filter(([t]) => t === "members" || t === "businesses" || t === "matrimonial")
-                : all;
-
-            return allowed.map(([t, label]) => (
-              <button key={t} onClick={() => setTab(t)} style={{ padding: "10px 24px", borderRadius: 8, border: "none", cursor: "pointer", backgroundColor: tab === t ? GREEN : "transparent", color: tab === t ? "white" : "#555", fontWeight: 700, fontSize: 14, fontFamily: "'Lato', sans-serif", position: "relative" }}>
-                {label}
-                {t === "members" && members.filter((m) => m.status === "pending").length > 0 && (
-                  <span style={{ position: "absolute", top: 4, right: 4, width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
-                )}
-                {t === "businesses" && businesses.filter((b) => b.status === "pending").length > 0 && (
-                  <span style={{ position: "absolute", top: 4, right: 4, width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
-                )}
-                {t === "matrimonial" && matrimonials.filter((m) => m.status === "pending").length > 0 && (
-                  <span style={{ position: "absolute", top: 4, right: 4, width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
-                )}
-                {t === "messages" && messages.filter((m) => m.status === "unread").length > 0 && (
-                  <span style={{ position: "absolute", top: 4, right: 4, width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
-                )}
-              </button>
-            ));
-          })()}
-        </div>
-
-        {/* ── NEWS TAB ── */}
-        {tab === "news" && (
+      <div style={{ padding: "32px", flex: 1, maxWidth: 1400, margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
+        
+        {/* ── DASHBOARD TAB ── */}
+        {tab === "dashboard" && (
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
-                News and Announcements <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({news.length})</span>
-              </h2>
-              <button onClick={openAddNews} style={{ display: "flex", alignItems: "center", gap: 8, backgroundColor: GREEN, color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
-                <Plus size={16} /> Add Article
-              </button>
+            <div style={{ marginBottom: 24 }}>
+              <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 700, margin: 0 }}>System Overview</h2>
+              <p style={{ color: "#666", fontSize: 14, marginTop: 4 }}>A quick summary of the Anjuman-e-Araian platform.</p>
             </div>
+            
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 20, marginBottom: 32 }} className="stats-grid">
+              {stats.map(({ icon: Icon, label, value, sub }) => (
+                <div key={label} style={{ backgroundColor: "white", borderRadius: 12, padding: "22px 24px", boxShadow: "0 2px 12px rgba(0,0,0,0.04)", borderTop: `3px solid ${GOLD}` }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                    <div style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: "#f0f7f3", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <Icon size={18} color={GREEN} />
+                    </div>
+                    <span style={{ color: "#888", fontSize: 13, fontWeight: 600 }}>{label}</span>
+                  </div>
+                  <div style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 32, fontWeight: 700, lineHeight: 1 }}>{value}</div>
+                  <div style={{ color: "#aaa", fontSize: 12, marginTop: 4 }}>{sub}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
-            <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "hidden", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif" }}>
-                <thead>
-                  <tr style={{ backgroundColor: "#f8f5ef" }}>
-                    {["Title", "Category", "Date", "Status", "Actions"].map((h) => (
-                      <th key={h} style={{ padding: "14px 16px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
-                    ))}
+      {/* ── NEWS TAB ── */}
+      {tab === "news" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
+              News and Announcements <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({news.length})</span>
+            </h2>
+            <button onClick={openAddNews} style={{ display: "flex", alignItems: "center", gap: 8, backgroundColor: GREEN, color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+              <Plus size={16} /> Add Article
+            </button>
+          </div>
+
+          <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "hidden", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif" }}>
+              <thead>
+                <tr style={{ backgroundColor: "#f8f5ef" }}>
+                  {["Title", "Category", "Date", "Status", "Actions"].map((h) => (
+                    <th key={h} style={{ padding: "14px 16px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedNews.data.map((item, i) => (
+                  <tr key={item.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
+                    <td style={{ padding: "14px 16px", maxWidth: 320 }}>
+                      <p style={{ color: GREEN, fontSize: 14, fontWeight: 600, margin: 0, lineHeight: 1.4 }}>{item.title}</p>
+                      <p style={{ color: "#aaa", fontSize: 12, margin: "3px 0 0" }}>{item.body.slice(0, 60)}…</p>
+                    </td>
+                    <td style={{ padding: "14px 16px", whiteSpace: "nowrap" }}>
+                      <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8 }}>{item.category}</span>
+                    </td>
+                    <td style={{ padding: "14px 16px", color: "#666", fontSize: 13, whiteSpace: "nowrap" }}>{new Date(item.date).toLocaleDateString()}</td>
+                    <td style={{ padding: "14px 16px" }}><StatusBadge status={item.status} /></td>
+                    <td style={{ padding: "14px 16px" }}>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "nowrap" }}>
+                        <button onClick={() => openEditNews(item)} style={actionBtn("#3b82f6")} title="Edit"><Edit2 size={12} /></button>
+                        {item.status !== "published" && <button onClick={() => setNewsStatus(item.id, "published")} style={actionBtn("#15803d")} title="Publish"><CheckCircle size={12} /></button>}
+                        {item.status === "published" && <button onClick={() => setNewsStatus(item.id, "draft")} style={actionBtn("#854d0e")} title="Unpublish"><EyeOff size={12} /></button>}
+                        {item.status !== "rejected" && <button onClick={() => setNewsStatus(item.id, "rejected")} style={actionBtn("#b91c1c")} title="Reject"><XCircle size={12} /></button>}
+                        {item.status === "rejected" && <button onClick={() => setNewsStatus(item.id, "draft")} style={actionBtn("#854d0e")} title="Restore to Draft"><Clock size={12} /></button>}
+                        <button onClick={() => delNews(item.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {paginatedNews.data.map((item, i) => (
-                    <tr key={item.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
-                      <td style={{ padding: "14px 16px", maxWidth: 320 }}>
-                        <p style={{ color: GREEN, fontSize: 14, fontWeight: 600, margin: 0, lineHeight: 1.4 }}>{item.title}</p>
-                        <p style={{ color: "#aaa", fontSize: 12, margin: "3px 0 0" }}>{item.body.slice(0, 60)}…</p>
-                      </td>
-                      <td style={{ padding: "14px 16px", whiteSpace: "nowrap" }}>
-                        <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8 }}>{item.category}</span>
-                      </td>
-                      <td style={{ padding: "14px 16px", color: "#666", fontSize: 13, whiteSpace: "nowrap" }}>{new Date(item.date).toLocaleDateString()}</td>
-                      <td style={{ padding: "14px 16px" }}><StatusBadge status={item.status} /></td>
-                      <td style={{ padding: "14px 16px" }}>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "nowrap" }}>
-                          <button onClick={() => openEditNews(item)} style={actionBtn("#3b82f6")} title="Edit"><Edit2 size={12} /></button>
-                          {item.status !== "published" && <button onClick={() => setNewsStatus(item.id, "published")} style={actionBtn("#15803d")} title="Publish"><CheckCircle size={12} /></button>}
-                          {item.status === "published" && <button onClick={() => setNewsStatus(item.id, "draft")} style={actionBtn("#854d0e")} title="Unpublish"><EyeOff size={12} /></button>}
-                          {item.status !== "rejected" && <button onClick={() => setNewsStatus(item.id, "rejected")} style={actionBtn("#b91c1c")} title="Reject"><XCircle size={12} /></button>}
-                          {item.status === "rejected" && <button onClick={() => setNewsStatus(item.id, "draft")} style={actionBtn("#854d0e")} title="Restore to Draft"><Clock size={12} /></button>}
-                          <button onClick={() => delNews(item.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
+                ))}
+              </tbody>
+            </table>
+            {news.length === 0 && <div style={{ textAlign: "center", padding: 40, color: "#aaa" }}>No articles yet. Add one above.</div>}
+            {paginatedNews.totalPages > 0 && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
+                <span style={{ fontSize: 13, color: "#666" }}>Showing page {newsPage} of {paginatedNews.totalPages}</span>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button disabled={newsPage === 1} onClick={() => setNewsPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, newsPage === 1)}><ChevronLeft size={14} /> Prev</button>
+                  <button disabled={!paginatedNews.hasMore} onClick={() => setNewsPage(p => Math.min(p + 1, paginatedNews.totalPages))} style={actionBtn(GREEN, !paginatedNews.hasMore)}>Next <ChevronRight size={14} /></button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── EVENTS TAB ── */}
+      {tab === "events" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
+              Events <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({events.length})</span>
+            </h2>
+            <button onClick={openAddEvent} style={{ display: "flex", alignItems: "center", gap: 8, backgroundColor: GREEN, color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+              <Plus size={16} /> Add Event
+            </button>
+          </div>
+
+          <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "hidden", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif" }}>
+              <thead>
+                <tr style={{ backgroundColor: "#f8f5ef" }}>
+                  {["Title", "Date / Time", "Location", "Category", "Status", "Actions"].map((h) => (
+                    <th key={h} style={{ padding: "14px 16px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedEvents.data.map((ev, i) => (
+                  <tr key={ev.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
+                    <td style={{ padding: "14px 16px", maxWidth: 240 }}>
+                      <p style={{ color: GREEN, fontSize: 14, fontWeight: 600, margin: 0, lineHeight: 1.4 }}>{ev.title}</p>
+                    </td>
+                    <td style={{ padding: "14px 16px", color: "#666", fontSize: 13, whiteSpace: "nowrap" }}>
+                      <div>{new Date(ev.date).toLocaleDateString()}</div>
+                      {ev.time && <div style={{ color: "#aaa", fontSize: 12 }}>{ev.time}</div>}
+                    </td>
+                    <td style={{ padding: "14px 16px", color: "#666", fontSize: 13, maxWidth: 180 }}>{ev.location}</td>
+                    <td style={{ padding: "14px 16px", whiteSpace: "nowrap" }}>
+                      <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8 }}>{ev.category}</span>
+                    </td>
+                    <td style={{ padding: "14px 16px" }}><StatusBadge status={ev.status} /></td>
+                    <td style={{ padding: "14px 16px" }}>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button onClick={() => openEditEvent(ev)} style={actionBtn("#3b82f6")} title="Edit"><Edit2 size={12} /></button>
+                        {ev.status !== "published" && <button onClick={() => setEventStatus(ev.id, "published")} style={actionBtn("#15803d")} title="Publish"><CheckCircle size={12} /></button>}
+                        {ev.status === "published" && <button onClick={() => setEventStatus(ev.id, "draft")} style={actionBtn("#854d0e")} title="Unpublish"><EyeOff size={12} /></button>}
+                        {ev.status !== "rejected" && <button onClick={() => setEventStatus(ev.id, "rejected")} style={actionBtn("#b91c1c")} title="Reject"><XCircle size={12} /></button>}
+                        {ev.status === "rejected" && <button onClick={() => setEventStatus(ev.id, "draft")} style={actionBtn("#854d0e")} title="Restore"><Clock size={12} /></button>}
+                        <button onClick={() => delEvent(ev.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {events.length === 0 && <div style={{ textAlign: "center", padding: 40, color: "#aaa" }}>No events yet. Add one above.</div>}
+            {paginatedEvents.totalPages > 0 && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
+                <span style={{ fontSize: 13, color: "#666" }}>Showing page {eventsPage} of {paginatedEvents.totalPages}</span>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button disabled={eventsPage === 1} onClick={() => setEventsPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, eventsPage === 1)}><ChevronLeft size={14} /> Prev</button>
+                  <button disabled={!paginatedEvents.hasMore} onClick={() => setEventsPage(p => Math.min(p + 1, paginatedEvents.totalPages))} style={actionBtn(GREEN, !paginatedEvents.hasMore)}>Next <ChevronRight size={14} /></button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── MEMBERS TAB ── */}
+      {tab === "members" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
+            <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
+              Member Registrations <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({members.length})</span>
+            </h2>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {(["all", "pending", "approved", "rejected", "inactive"] as const).map((s) => {
+                const count = s === "all" ? members.length : members.filter((m) => m.status === s).length;
+                const sc = s !== "all" ? mStatusColors[s] : null;
+                return (
+                  <button key={s} onClick={() => setMemberStatusFilter(s)} style={{ padding: "6px 14px", borderRadius: 20, border: `1px solid ${memberStatusFilter === s ? GREEN : "#ddd"}`, cursor: "pointer", backgroundColor: memberStatusFilter === s ? GREEN : "white", color: memberStatusFilter === s ? "white" : "#555", fontSize: 12, fontWeight: 600, textTransform: "capitalize" }}>
+                    {s === "all" ? "All" : s} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "auto", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif", minWidth: 900 }}>
+              <thead>
+                <tr style={{ backgroundColor: "#f8f5ef" }}>
+                  {["Member", "Contact", "Location", "Type", "Status", "Web View", "Portal View", "Actions"].map((h) => (
+                    <th key={h} style={{ padding: "14px 14px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedMembers.data.map((m, i) => {
+                  const sc = mStatusColors[m.status];
+                  return (
+                    <tr key={m.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
+                      <td style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          {m.photoUrl
+                            ? <img src={m.photoUrl} alt={m.fullName} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+                            : <div style={{ width: 36, height: 36, borderRadius: "50%", backgroundColor: "#f0f7f3", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><span style={{ color: GREEN, fontWeight: 700, fontSize: 14 }}>{m.fullName[0]}</span></div>
+                          }
+                          <div>
+                            <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, margin: 0 }}>{m.fullName}</p>
+                            <p style={{ color: "#aaa", fontSize: 11, margin: "2px 0 0" }}>CNIC: {m.cnic}</p>
+                            {m.memberNo && <p style={{ color: GOLD, fontSize: 11, fontWeight: 700, margin: "2px 0 0" }}>{m.memberNo}</p>}
+                          </div>
                         </div>
                       </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {news.length === 0 && <div style={{ textAlign: "center", padding: 40, color: "#aaa" }}>No articles yet. Add one above.</div>}
-              {paginatedNews.totalPages > 0 && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
-                  <span style={{ fontSize: 13, color: "#666" }}>Showing page {newsPage} of {paginatedNews.totalPages}</span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button disabled={newsPage === 1} onClick={() => setNewsPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, newsPage === 1)}><ChevronLeft size={14} /> Prev</button>
-                    <button disabled={!paginatedNews.hasMore} onClick={() => setNewsPage(p => Math.min(p + 1, paginatedNews.totalPages))} style={actionBtn(GREEN, !paginatedNews.hasMore)}>Next <ChevronRight size={14} /></button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── EVENTS TAB ── */}
-        {tab === "events" && (
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
-                Events <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({events.length})</span>
-              </h2>
-              <button onClick={openAddEvent} style={{ display: "flex", alignItems: "center", gap: 8, backgroundColor: GREEN, color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
-                <Plus size={16} /> Add Event
-              </button>
-            </div>
-
-            <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "hidden", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif" }}>
-                <thead>
-                  <tr style={{ backgroundColor: "#f8f5ef" }}>
-                    {["Title", "Date / Time", "Location", "Category", "Status", "Actions"].map((h) => (
-                      <th key={h} style={{ padding: "14px 16px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedEvents.data.map((ev, i) => (
-                    <tr key={ev.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
-                      <td style={{ padding: "14px 16px", maxWidth: 240 }}>
-                        <p style={{ color: GREEN, fontSize: 14, fontWeight: 600, margin: 0, lineHeight: 1.4 }}>{ev.title}</p>
+                      <td style={{ padding: "12px 14px" }}>
+                        <p style={{ fontSize: 12, color: "#444", margin: 0 }}>{m.email}</p>
+                        <p style={{ fontSize: 12, color: "#888", margin: "3px 0 0" }}>{m.phone}</p>
                       </td>
-                      <td style={{ padding: "14px 16px", color: "#666", fontSize: 13, whiteSpace: "nowrap" }}>
-                        <div>{new Date(ev.date).toLocaleDateString()}</div>
-                        {ev.time && <div style={{ color: "#aaa", fontSize: 12 }}>{ev.time}</div>}
+                      <td style={{ padding: "12px 14px", fontSize: 12, color: "#555" }}>{m.city}, {m.province}</td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 8, textTransform: "capitalize" }}>{m.membershipType}</span>
                       </td>
-                      <td style={{ padding: "14px 16px", color: "#666", fontSize: 13, maxWidth: 180 }}>{ev.location}</td>
-                      <td style={{ padding: "14px 16px", whiteSpace: "nowrap" }}>
-                        <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8 }}>{ev.category}</span>
+                      <td style={{ padding: "12px 14px" }}>
+                        <span style={{ backgroundColor: sc.bg, color: sc.text, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>{sc.label}</span>
+                        {m.status === "rejected" && m.rejectionReason && (
+                          <p style={{ color: "#b91c1c", fontSize: 11, margin: "4px 0 0", maxWidth: 140 }}>{m.rejectionReason}</p>
+                        )}
                       </td>
-                      <td style={{ padding: "14px 16px" }}><StatusBadge status={ev.status} /></td>
-                      <td style={{ padding: "14px 16px" }}>
-                        <div style={{ display: "flex", gap: 6 }}>
-                          <button onClick={() => openEditEvent(ev)} style={actionBtn("#3b82f6")} title="Edit"><Edit2 size={12} /></button>
-                          {ev.status !== "published" && <button onClick={() => setEventStatus(ev.id, "published")} style={actionBtn("#15803d")} title="Publish"><CheckCircle size={12} /></button>}
-                          {ev.status === "published" && <button onClick={() => setEventStatus(ev.id, "draft")} style={actionBtn("#854d0e")} title="Unpublish"><EyeOff size={12} /></button>}
-                          {ev.status !== "rejected" && <button onClick={() => setEventStatus(ev.id, "rejected")} style={actionBtn("#b91c1c")} title="Reject"><XCircle size={12} /></button>}
-                          {ev.status === "rejected" && <button onClick={() => setEventStatus(ev.id, "draft")} style={actionBtn("#854d0e")} title="Restore"><Clock size={12} /></button>}
-                          <button onClick={() => delEvent(ev.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {events.length === 0 && <div style={{ textAlign: "center", padding: 40, color: "#aaa" }}>No events yet. Add one above.</div>}
-              {paginatedEvents.totalPages > 0 && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
-                  <span style={{ fontSize: 13, color: "#666" }}>Showing page {eventsPage} of {paginatedEvents.totalPages}</span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button disabled={eventsPage === 1} onClick={() => setEventsPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, eventsPage === 1)}><ChevronLeft size={14} /> Prev</button>
-                    <button disabled={!paginatedEvents.hasMore} onClick={() => setEventsPage(p => Math.min(p + 1, paginatedEvents.totalPages))} style={actionBtn(GREEN, !paginatedEvents.hasMore)}>Next <ChevronRight size={14} /></button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── MEMBERS TAB ── */}
-        {tab === "members" && (
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
-              <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
-                Member Registrations <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({members.length})</span>
-              </h2>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {(["all", "pending", "approved", "rejected", "inactive"] as const).map((s) => {
-                  const count = s === "all" ? members.length : members.filter((m) => m.status === s).length;
-                  const sc = s !== "all" ? mStatusColors[s] : null;
-                  return (
-                    <button key={s} onClick={() => setMemberStatusFilter(s)} style={{ padding: "6px 14px", borderRadius: 20, border: `1px solid ${memberStatusFilter === s ? GREEN : "#ddd"}`, cursor: "pointer", backgroundColor: memberStatusFilter === s ? GREEN : "white", color: memberStatusFilter === s ? "white" : "#555", fontSize: 12, fontWeight: 600, textTransform: "capitalize" }}>
-                      {s === "all" ? "All" : s} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "auto", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif", minWidth: 900 }}>
-                <thead>
-                  <tr style={{ backgroundColor: "#f8f5ef" }}>
-                    {["Member", "Contact", "Location", "Type", "Status", "Web View", "Portal View", "Actions"].map((h) => (
-                      <th key={h} style={{ padding: "14px 14px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedMembers.data.map((m, i) => {
-                    const sc = mStatusColors[m.status];
-                    return (
-                      <tr key={m.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            {m.photoUrl
-                              ? <img src={m.photoUrl} alt={m.fullName} style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
-                              : <div style={{ width: 36, height: 36, borderRadius: "50%", backgroundColor: "#f0f7f3", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><span style={{ color: GREEN, fontWeight: 700, fontSize: 14 }}>{m.fullName[0]}</span></div>
-                            }
-                            <div>
-                              <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, margin: 0 }}>{m.fullName}</p>
-                              <p style={{ color: "#aaa", fontSize: 11, margin: "2px 0 0" }}>CNIC: {m.cnic}</p>
-                              {m.memberNo && <p style={{ color: GOLD, fontSize: 11, fontWeight: 700, margin: "2px 0 0" }}>{m.memberNo}</p>}
-                            </div>
-                          </div>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <p style={{ fontSize: 12, color: "#444", margin: 0 }}>{m.email}</p>
-                          <p style={{ fontSize: 12, color: "#888", margin: "3px 0 0" }}>{m.phone}</p>
-                        </td>
-                        <td style={{ padding: "12px 14px", fontSize: 12, color: "#555" }}>{m.city}, {m.province}</td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 8, textTransform: "capitalize" }}>{m.membershipType}</span>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <span style={{ backgroundColor: sc.bg, color: sc.text, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>{sc.label}</span>
-                          {m.status === "rejected" && m.rejectionReason && (
-                            <p style={{ color: "#b91c1c", fontSize: 11, margin: "4px 0 0", maxWidth: 140 }}>{m.rejectionReason}</p>
-                          )}
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                            <button
-                              onClick={() => toggleShowOnWeb(m.id)}
-                              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.showOnWeb ? "#dcfce7" : "#f3f4f6", color: m.showOnWeb ? "#15803d" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-                            >
-                              {m.showOnWeb ? <><Eye size={11} /> Show Web</> : <><EyeOff size={11} /> Hide Web</>}
-                            </button>
-                            <button
-                              onClick={() => toggleFeatureMember(m.id)}
-                              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.isFeatured ? "#fef9c3" : "#f3f4f6", color: m.isFeatured ? "#a16207" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-                            >
-                              <Star size={11} fill={m.isFeatured ? "#c8a04a" : "none"} color={m.isFeatured ? "#c8a04a" : "#6b7280"} /> {m.isFeatured ? "Web Featured" : "Web Std"}
-                            </button>
-                          </div>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                            <button
-                              onClick={() => toggleShowOnPortal(m.id)}
-                              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.showOnPortal ? "#dcfce7" : "#f3f4f6", color: m.showOnPortal ? "#15803d" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-                            >
-                              {m.showOnPortal ? <><Eye size={11} /> Show Portal</> : <><EyeOff size={11} /> Hide Portal</>}
-                            </button>
-                            <button
-                              onClick={() => toggleFeaturePortalMember(m.id)}
-                              style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.isFeaturedPortal ? "#fef9c3" : "#f3f4f6", color: m.isFeaturedPortal ? "#a16207" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-                            >
-                              <Star size={11} fill={m.isFeaturedPortal ? "#c8a04a" : "none"} color={m.isFeaturedPortal ? "#c8a04a" : "#6b7280"} /> {m.isFeaturedPortal ? "Portal Featured" : "Portal Std"}
-                            </button>
-                          </div>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-                            <button onClick={() => setViewingMember(m)} style={actionBtn("#6366f1")} title="View Details"><Eye size={12} /> View</button>
-                            {m.status === "pending" && <>
-                              <button onClick={() => approveMember(m.id)} style={actionBtn("#15803d")} title="Approve"><UserCheck size={12} /> Approve</button>
-                              <button onClick={() => { setSelectedMember(m); setRejectReason(""); }} style={actionBtn("#b91c1c")} title="Reject"><UserX size={12} /> Reject</button>
-                            </>}
-                            {m.status === "approved" && <>
-                              <button onClick={() => setMemberStatus(m.id, "inactive")} style={actionBtn("#854d0e")} title="Deactivate"><EyeOff size={12} /> Deactivate</button>
-                            </>}
-                            {m.status === "inactive" && <button onClick={() => setMemberStatus(m.id, "approved")} style={actionBtn("#15803d")} title="Reactivate"><CheckCircle size={12} /> Reactivate</button>}
-                            {m.status === "rejected" && <button onClick={() => setMemberStatus(m.id, "pending")} style={actionBtn("#854d0e")} title="Re-review"><Clock size={12} /> Re-review</button>}
-                            <button onClick={() => delMember(m.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              {filteredMembers.length === 0 && (
-                <div style={{ textAlign: "center", padding: 48, color: "#aaa" }}>No members in this category.</div>
-              )}
-              {paginatedMembers.totalPages > 0 && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
-                  <span style={{ fontSize: 13, color: "#666" }}>Showing page {membersPage} of {paginatedMembers.totalPages}</span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button disabled={membersPage === 1} onClick={() => setMembersPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, membersPage === 1)}><ChevronLeft size={14} /> Prev</button>
-                    <button disabled={!paginatedMembers.hasMore} onClick={() => setMembersPage(p => Math.min(p + 1, paginatedMembers.totalPages))} style={actionBtn(GREEN, !paginatedMembers.hasMore)}>Next <ChevronRight size={14} /></button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── BUSINESSES TAB ── */}
-        {tab === "businesses" && (
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
-              <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
-                Business Directory Submissions <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({businesses.length})</span>
-              </h2>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {(["all", "pending", "approved", "rejected"] as const).map((s) => {
-                  const count = s === "all" ? businesses.length : businesses.filter((b) => b.status === s).length;
-                  return (
-                    <button key={s} onClick={() => setBusinessStatusFilter(s)} style={{ padding: "6px 14px", borderRadius: 20, border: `1px solid ${businessStatusFilter === s ? GREEN : "#ddd"}`, cursor: "pointer", backgroundColor: businessStatusFilter === s ? GREEN : "white", color: businessStatusFilter === s ? "white" : "#555", fontSize: 12, fontWeight: 600, textTransform: "capitalize" }}>
-                      {s === "all" ? "All" : s} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "auto", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif", minWidth: 900 }}>
-                <thead>
-                  <tr style={{ backgroundColor: "#f8f5ef" }}>
-                    {["Business", "Owner/Contact", "Location", "Package", "Status", "Payment Status", "Actions"].map((h) => (
-                      <th key={h} style={{ padding: "14px 14px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedBusinesses.data.map((b, i) => {
-                    const sc = businessStatusColors[b.status];
-                    const pc = paymentStatusColors[b.paymentStatus];
-                    return (
-                      <tr key={b.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <div style={{ width: 36, height: 36, borderRadius: 6, backgroundColor: "#f0f7f3", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                              {b.logoUrl ? (
-                                <img src={b.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }} />
-                              ) : (
-                                <Briefcase size={16} color={GREEN} />
-                              )}
-                            </div>
-                            <div>
-                              <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, margin: 0 }}>{b.businessName}</p>
-                              <p style={{ color: "#aaa", fontSize: 11, margin: "2px 0 0" }}>Category: {b.category}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <p style={{ fontSize: 12, color: "#444", margin: 0 }}>{b.ownerName}</p>
-                          <p style={{ fontSize: 11, color: "#888", margin: "3px 0 0" }}>{b.phone}</p>
-                        </td>
-                        <td style={{ padding: "12px 14px", fontSize: 12, color: "#555" }}>{b.city}</td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <span style={{ backgroundColor: "#f8f5ef", color: GOLD, fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 8, textTransform: "capitalize", border: `1px solid ${GOLD}` }}>{b.sponsorshipPackage}</span>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <span style={{ backgroundColor: sc.bg, color: sc.text, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>{sc.label}</span>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <span style={{ backgroundColor: pc.bg, color: pc.text, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>{pc.label}</span>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-                            <button onClick={() => setViewingBusiness(b)} style={actionBtn("#6366f1")} title="View Details"><Eye size={12} /> View</button>
-                            {b.status === "pending" && (
-                              <>
-                                <button onClick={() => approveBusiness(b.id)} style={actionBtn("#15803d")} title="Approve"><UserCheck size={12} /> Approve</button>
-                                <button onClick={() => { setSelectedBusiness(b); setBusinessRejectReason(""); }} style={actionBtn("#b91c1c")} title="Reject"><UserX size={12} /> Reject</button>
-                              </>
-                            )}
-                            <button onClick={() => delBusiness(b.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              {filteredBusinesses.length === 0 && (
-                <div style={{ textAlign: "center", padding: 48, color: "#aaa" }}>No business submissions in this category.</div>
-              )}
-              {paginatedBusinesses.totalPages > 0 && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
-                  <span style={{ fontSize: 13, color: "#666" }}>Showing page {businessesPage} of {paginatedBusinesses.totalPages}</span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button disabled={businessesPage === 1} onClick={() => setBusinessesPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, businessesPage === 1)}><ChevronLeft size={14} /> Prev</button>
-                    <button disabled={!paginatedBusinesses.hasMore} onClick={() => setBusinessesPage(p => Math.min(p + 1, paginatedBusinesses.totalPages))} style={actionBtn(GREEN, !paginatedBusinesses.hasMore)}>Next <ChevronRight size={14} /></button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-        {/* ── MATRIMONIAL TAB ── */}
-        {tab === "matrimonial" && (
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
-              <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
-                Matrimonial Submissions <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({matrimonials.length})</span>
-              </h2>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {(["all", "pending", "approved", "rejected"] as const).map((s) => {
-                  const count = s === "all" ? matrimonials.length : matrimonials.filter((m) => m.status === s).length;
-                  return (
-                    <button key={s} onClick={() => setMatrimonialStatusFilter(s)} style={{ padding: "6px 14px", borderRadius: 20, border: `1px solid ${matrimonialStatusFilter === s ? GREEN : "#ddd"}`, cursor: "pointer", backgroundColor: matrimonialStatusFilter === s ? GREEN : "white", color: matrimonialStatusFilter === s ? "white" : "#555", fontSize: 12, fontWeight: 600, textTransform: "capitalize" }}>
-                      {s === "all" ? "All" : s} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "auto", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif", minWidth: 900 }}>
-                <thead>
-                  <tr style={{ backgroundColor: "#f8f5ef" }}>
-                    {["Candidate", "Details", "Location", "Status", "Show on Portal", "Featured", "Actions"].map((h) => (
-                      <th key={h} style={{ padding: "14px 14px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedMatrimonials.data.map((m, i) => {
-                    const sc = matrimonialStatusColors[m.status];
-                    return (
-                      <tr key={m.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                            <div style={{ width: 36, height: 36, borderRadius: "50%", backgroundColor: "#f0f7f3", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                              {m.photoUrl ? (
-                                <img src={m.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
-                              ) : (
-                                <Heart size={16} color={GREEN} />
-                              )}
-                            </div>
-                            <div>
-                              <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, margin: 0 }}>{m.name}</p>
-                              <p style={{ color: "#aaa", fontSize: 11, margin: "2px 0 0" }}>{m.gender}, {m.age} Years</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <p style={{ fontSize: 12, color: "#444", margin: 0 }}>Edu: {m.education}</p>
-                          <p style={{ fontSize: 11, color: "#888", margin: "3px 0 0" }}>Prof: {m.profession}</p>
-                        </td>
-                        <td style={{ padding: "12px 14px", fontSize: 12, color: "#555" }}>{m.city}</td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <span style={{ backgroundColor: sc.bg, color: sc.text, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>{sc.label}</span>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
+                      <td style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                           <button
-                            onClick={() => toggleMatrimonialPortalShow(m.id)}
-                            style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.showOnPortal ? "#dcfce7" : "#f3f4f6", color: m.showOnPortal ? "#15803d" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                            onClick={() => toggleShowOnWeb(m.id)}
+                            style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.showOnWeb ? "#dcfce7" : "#f3f4f6", color: m.showOnWeb ? "#15803d" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
                           >
-                            {m.showOnPortal ? <><Eye size={11} /> Show</> : <><EyeOff size={11} /> Hide</>}
+                            {m.showOnWeb ? <><Eye size={11} /> Show Web</> : <><EyeOff size={11} /> Hide Web</>}
                           </button>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
                           <button
-                            onClick={() => toggleMatrimonialFeature(m.id)}
+                            onClick={() => toggleFeatureMember(m.id)}
                             style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.isFeatured ? "#fef9c3" : "#f3f4f6", color: m.isFeatured ? "#a16207" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
                           >
-                            <Star size={11} fill={m.isFeatured ? "#c8a04a" : "none"} color={m.isFeatured ? "#c8a04a" : "#6b7280"} /> {m.isFeatured ? "Featured" : "Standard"}
+                            <Star size={11} fill={m.isFeatured ? "#c8a04a" : "none"} color={m.isFeatured ? "#c8a04a" : "#6b7280"} /> {m.isFeatured ? "Web Featured" : "Web Std"}
                           </button>
-                        </td>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-                            <button onClick={() => setViewingMatrimonial(m)} style={actionBtn("#6366f1")} title="View Details"><Eye size={12} /> View</button>
-                            {m.status === "pending" && (
-                              <>
-                                <button onClick={() => approveMatrimonial(m.id)} style={actionBtn("#15803d")} title="Approve"><UserCheck size={12} /> Approve</button>
-                                <button onClick={() => { setSelectedMatrimonial(m); setMatrimonialRejectReason(""); }} style={actionBtn("#b91c1c")} title="Reject"><UserX size={12} /> Reject</button>
-                              </>
+                        </div>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                          <button
+                            onClick={() => toggleShowOnPortal(m.id)}
+                            style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.showOnPortal ? "#dcfce7" : "#f3f4f6", color: m.showOnPortal ? "#15803d" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                          >
+                            {m.showOnPortal ? <><Eye size={11} /> Show Portal</> : <><EyeOff size={11} /> Hide Portal</>}
+                          </button>
+                          <button
+                            onClick={() => toggleFeaturePortalMember(m.id)}
+                            style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.isFeaturedPortal ? "#fef9c3" : "#f3f4f6", color: m.isFeaturedPortal ? "#a16207" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                          >
+                            <Star size={11} fill={m.isFeaturedPortal ? "#c8a04a" : "none"} color={m.isFeaturedPortal ? "#c8a04a" : "#6b7280"} /> {m.isFeaturedPortal ? "Portal Featured" : "Portal Std"}
+                          </button>
+                        </div>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                          <button onClick={() => setViewingMember(m)} style={actionBtn("#6366f1")} title="View Details"><Eye size={12} /> View</button>
+                          {m.status === "pending" && <>
+                            <button onClick={() => approveMember(m.id)} style={actionBtn("#15803d")} title="Approve"><UserCheck size={12} /> Approve</button>
+                            <button onClick={() => { setSelectedMember(m); setRejectReason(""); }} style={actionBtn("#b91c1c")} title="Reject"><UserX size={12} /> Reject</button>
+                          </>}
+                          {m.status === "approved" && <>
+                            <button onClick={() => setMemberStatus(m.id, "inactive")} style={actionBtn("#854d0e")} title="Deactivate"><EyeOff size={12} /> Deactivate</button>
+                          </>}
+                          {m.status === "inactive" && <button onClick={() => setMemberStatus(m.id, "approved")} style={actionBtn("#15803d")} title="Reactivate"><CheckCircle size={12} /> Reactivate</button>}
+                          {m.status === "rejected" && <button onClick={() => setMemberStatus(m.id, "pending")} style={actionBtn("#854d0e")} title="Re-review"><Clock size={12} /> Re-review</button>}
+                          <button onClick={() => delMember(m.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {filteredMembers.length === 0 && (
+              <div style={{ textAlign: "center", padding: 48, color: "#aaa" }}>No members in this category.</div>
+            )}
+            {paginatedMembers.totalPages > 0 && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
+                <span style={{ fontSize: 13, color: "#666" }}>Showing page {membersPage} of {paginatedMembers.totalPages}</span>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button disabled={membersPage === 1} onClick={() => setMembersPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, membersPage === 1)}><ChevronLeft size={14} /> Prev</button>
+                  <button disabled={!paginatedMembers.hasMore} onClick={() => setMembersPage(p => Math.min(p + 1, paginatedMembers.totalPages))} style={actionBtn(GREEN, !paginatedMembers.hasMore)}>Next <ChevronRight size={14} /></button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── BUSINESSES TAB ── */}
+      {tab === "businesses" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
+            <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
+              Business Directory Submissions <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({businesses.length})</span>
+            </h2>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {(["all", "pending", "approved", "rejected"] as const).map((s) => {
+                const count = s === "all" ? businesses.length : businesses.filter((b) => b.status === s).length;
+                return (
+                  <button key={s} onClick={() => setBusinessStatusFilter(s)} style={{ padding: "6px 14px", borderRadius: 20, border: `1px solid ${businessStatusFilter === s ? GREEN : "#ddd"}`, cursor: "pointer", backgroundColor: businessStatusFilter === s ? GREEN : "white", color: businessStatusFilter === s ? "white" : "#555", fontSize: 12, fontWeight: 600, textTransform: "capitalize" }}>
+                    {s === "all" ? "All" : s} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "auto", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif", minWidth: 900 }}>
+              <thead>
+                <tr style={{ backgroundColor: "#f8f5ef" }}>
+                  {["Business", "Owner/Contact", "Location", "Package", "Status", "Payment Status", "Actions"].map((h) => (
+                    <th key={h} style={{ padding: "14px 14px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedBusinesses.data.map((b, i) => {
+                  const sc = businessStatusColors[b.status];
+                  const pc = paymentStatusColors[b.paymentStatus];
+                  return (
+                    <tr key={b.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
+                      <td style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <div style={{ width: 36, height: 36, borderRadius: 6, backgroundColor: "#f0f7f3", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                            {b.logoUrl ? (
+                              <img src={b.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 6 }} />
+                            ) : (
+                              <Briefcase size={16} color={GREEN} />
                             )}
-                            <button onClick={() => delMatrimonial(m.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
                           </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                          <div>
+                            <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, margin: 0 }}>{b.businessName}</p>
+                            <p style={{ color: "#aaa", fontSize: 11, margin: "2px 0 0" }}>Category: {b.category}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <p style={{ fontSize: 12, color: "#444", margin: 0 }}>{b.ownerName}</p>
+                        <p style={{ fontSize: 11, color: "#888", margin: "3px 0 0" }}>{b.phone}</p>
+                      </td>
+                      <td style={{ padding: "12px 14px", fontSize: 12, color: "#555" }}>{b.city}</td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <span style={{ backgroundColor: "#f8f5ef", color: GOLD, fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 8, textTransform: "capitalize", border: `1px solid ${GOLD}` }}>{b.sponsorshipPackage}</span>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <span style={{ backgroundColor: sc.bg, color: sc.text, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>{sc.label}</span>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <span style={{ backgroundColor: pc.bg, color: pc.text, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>{pc.label}</span>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                          <button onClick={() => setViewingBusiness(b)} style={actionBtn("#6366f1")} title="View Details"><Eye size={12} /> View</button>
+                          {b.status === "pending" && (
+                            <>
+                              <button onClick={() => approveBusiness(b.id)} style={actionBtn("#15803d")} title="Approve"><UserCheck size={12} /> Approve</button>
+                              <button onClick={() => { setSelectedBusiness(b); setBusinessRejectReason(""); }} style={actionBtn("#b91c1c")} title="Reject"><UserX size={12} /> Reject</button>
+                            </>
+                          )}
+                          <button onClick={() => delBusiness(b.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {filteredBusinesses.length === 0 && (
+              <div style={{ textAlign: "center", padding: 48, color: "#aaa" }}>No business submissions in this category.</div>
+            )}
+            {paginatedBusinesses.totalPages > 0 && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
+                <span style={{ fontSize: 13, color: "#666" }}>Showing page {businessesPage} of {paginatedBusinesses.totalPages}</span>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button disabled={businessesPage === 1} onClick={() => setBusinessesPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, businessesPage === 1)}><ChevronLeft size={14} /> Prev</button>
+                  <button disabled={!paginatedBusinesses.hasMore} onClick={() => setBusinessesPage(p => Math.min(p + 1, paginatedBusinesses.totalPages))} style={actionBtn(GREEN, !paginatedBusinesses.hasMore)}>Next <ChevronRight size={14} /></button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* ── MATRIMONIAL TAB ── */}
+      {tab === "matrimonial" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
+            <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
+              Matrimonial Submissions <span style={{ color: "#aaa", fontSize: 16, fontWeight: 400 }}>({matrimonials.length})</span>
+            </h2>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {(["all", "pending", "approved", "rejected"] as const).map((s) => {
+                const count = s === "all" ? matrimonials.length : matrimonials.filter((m) => m.status === s).length;
+                return (
+                  <button key={s} onClick={() => setMatrimonialStatusFilter(s)} style={{ padding: "6px 14px", borderRadius: 20, border: `1px solid ${matrimonialStatusFilter === s ? GREEN : "#ddd"}`, cursor: "pointer", backgroundColor: matrimonialStatusFilter === s ? GREEN : "white", color: matrimonialStatusFilter === s ? "white" : "#555", fontSize: 12, fontWeight: 600, textTransform: "capitalize" }}>
+                    {s === "all" ? "All" : s} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "auto", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontFamily: "'Lato', sans-serif", minWidth: 900 }}>
+              <thead>
+                <tr style={{ backgroundColor: "#f8f5ef" }}>
+                  {["Candidate", "Details", "Location", "Status", "Show on Portal", "Featured", "Actions"].map((h) => (
+                    <th key={h} style={{ padding: "14px 14px", textAlign: "left", fontSize: 12, fontWeight: 700, color: "#888", letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {paginatedMatrimonials.data.map((m, i) => {
+                  const sc = matrimonialStatusColors[m.status];
+                  return (
+                    <tr key={m.id} style={{ borderTop: "1px solid #f5f5f5", backgroundColor: i % 2 === 0 ? "white" : "#fafafa" }}>
+                      <td style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <div style={{ width: 36, height: 36, borderRadius: "50%", backgroundColor: "#f0f7f3", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                            {m.photoUrl ? (
+                              <img src={m.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                            ) : (
+                              <Heart size={16} color={GREEN} />
+                            )}
+                          </div>
+                          <div>
+                            <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, margin: 0 }}>{m.name}</p>
+                            <p style={{ color: "#aaa", fontSize: 11, margin: "2px 0 0" }}>{m.gender}, {m.age} Years</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <p style={{ fontSize: 12, color: "#444", margin: 0 }}>Edu: {m.education}</p>
+                        <p style={{ fontSize: 11, color: "#888", margin: "3px 0 0" }}>Prof: {m.profession}</p>
+                      </td>
+                      <td style={{ padding: "12px 14px", fontSize: 12, color: "#555" }}>{m.city}</td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <span style={{ backgroundColor: sc.bg, color: sc.text, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>{sc.label}</span>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <button
+                          onClick={() => toggleMatrimonialPortalShow(m.id)}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.showOnPortal ? "#dcfce7" : "#f3f4f6", color: m.showOnPortal ? "#15803d" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                        >
+                          {m.showOnPortal ? <><Eye size={11} /> Show</> : <><EyeOff size={11} /> Hide</>}
+                        </button>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <button
+                          onClick={() => toggleMatrimonialFeature(m.id)}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 6, border: "1px solid #ddd", backgroundColor: m.isFeatured ? "#fef9c3" : "#f3f4f6", color: m.isFeatured ? "#a16207" : "#6b7280", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                        >
+                          <Star size={11} fill={m.isFeatured ? "#c8a04a" : "none"} color={m.isFeatured ? "#c8a04a" : "#6b7280"} /> {m.isFeatured ? "Featured" : "Standard"}
+                        </button>
+                      </td>
+                      <td style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                          <button onClick={() => setViewingMatrimonial(m)} style={actionBtn("#6366f1")} title="View Details"><Eye size={12} /> View</button>
+                          {m.status === "pending" && (
+                            <>
+                              <button onClick={() => approveMatrimonial(m.id)} style={actionBtn("#15803d")} title="Approve"><UserCheck size={12} /> Approve</button>
+                              <button onClick={() => { setSelectedMatrimonial(m); setMatrimonialRejectReason(""); }} style={actionBtn("#b91c1c")} title="Reject"><UserX size={12} /> Reject</button>
+                            </>
+                          )}
+                          <button onClick={() => delMatrimonial(m.id)} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {filteredMatrimonials.length === 0 && (
+              <div style={{ textAlign: "center", padding: 48, color: "#aaa" }}>No matrimonial inquiries in this category.</div>
+            )}
+            {paginatedMatrimonials.totalPages > 0 && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
+                <span style={{ fontSize: 13, color: "#666" }}>Showing page {matrimonialsPage} of {paginatedMatrimonials.totalPages}</span>
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button disabled={matrimonialsPage === 1} onClick={() => setMatrimonialsPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, matrimonialsPage === 1)}><ChevronLeft size={14} /> Prev</button>
+                  <button disabled={!paginatedMatrimonials.hasMore} onClick={() => setMatrimonialsPage(p => Math.min(p + 1, paginatedMatrimonials.totalPages))} style={actionBtn(GREEN, !paginatedMatrimonials.hasMore)}>Next <ChevronRight size={14} /></button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Member detail modal ── */}
+      {viewingMember && (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.55)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflowY: "auto" }}>
+          <div style={{ backgroundColor: "white", borderRadius: 16, width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto", boxShadow: "0 24px 64px rgba(0,0,0,0.22)" }}>
+            {/* Modal header */}
+            <div style={{ backgroundColor: GREEN, padding: "20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: "16px 16px 0 0" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                {viewingMember.photoUrl
+                  ? <img src={viewingMember.photoUrl} alt="" style={{ width: 52, height: 52, borderRadius: "50%", objectFit: "cover", border: `3px solid ${GOLD}` }} />
+                  : <div style={{ width: 52, height: 52, borderRadius: "50%", backgroundColor: GOLD, display: "flex", alignItems: "center", justifyContent: "center" }}><span style={{ color: GREEN, fontWeight: 700, fontSize: 22 }}>{viewingMember.fullName[0]}</span></div>
+                }
+                <div>
+                  <p style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, margin: 0 }}>{viewingMember.fullName}</p>
+                  <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+                    {viewingMember.memberNo && <span style={{ backgroundColor: GOLD, color: "#1a1a1a", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>{viewingMember.memberNo}</span>}
+                    <span style={{ backgroundColor: "rgba(255,255,255,0.2)", color: "white", fontSize: 11, padding: "2px 8px", borderRadius: 10 }}>{viewingMember.membershipType} member</span>
+                  </div>
+                </div>
+              </div>
+              <button onClick={() => setViewingMember(null)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.7)", cursor: "pointer" }}><X size={22} /></button>
+            </div>
+
+            <div style={{ padding: "28px 28px" }}>
+              {/* Personal */}
+              <DetailSection title="Personal Information" items={[
+                ["Full Name", viewingMember.fullName], ["Father's Name", viewingMember.fatherName],
+                ["CNIC", viewingMember.cnic], ["Date of Birth", viewingMember.dob ? new Date(viewingMember.dob).toLocaleDateString("en-PK", { day: "numeric", month: "long", year: "numeric" }) : "—"],
+                ["Gender", viewingMember.gender], ["Blood Group", viewingMember.bloodGroup],
+              ]} />
+
+              {/* Contact — including WhatsApp (admin only) */}
+              <DetailSection title="Contact Information" badge="WhatsApp visible to admin only" items={[
+                ["Email", viewingMember.email], ["Phone", viewingMember.phone],
+                ["WhatsApp", viewingMember.whatsapp || viewingMember.phone],
+                ["City", viewingMember.city], ["District", viewingMember.district],
+                ["Province", viewingMember.province], ["Address", viewingMember.address],
+              ]} />
+
+              {/* WhatsApp quick-action */}
+              {(viewingMember.whatsapp || viewingMember.phone) && (
+                <div style={{ marginBottom: 24 }}>
+                  <a
+                    href={`https://wa.me/${(viewingMember.whatsapp || viewingMember.phone).replace(/\D/g, "")}`}
+                    target="_blank" rel="noreferrer"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 8, backgroundColor: "#25D366", color: "white", padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
+                    Message on WhatsApp
+                  </a>
+                </div>
+              )}
+
+              {/* Professional */}
+              <DetailSection title="Education and Occupation" items={[
+                ["Education", viewingMember.education], ["Occupation", viewingMember.occupation],
+              ]} />
+
+              {/* Family Info */}
+              {viewingMember.family && Object.values(viewingMember.family).some(Boolean) && (
+                <div style={{ marginBottom: 24 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+                    <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: 0 }}>Family Information</p>
+                    <span style={{ backgroundColor: "#fef9c3", color: "#854d0e", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 8 }}>🔒 Admin Only</span>
+                  </div>
+                  <div style={{ backgroundColor: "#f8f5ef", borderRadius: 10, padding: "16px 20px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    {[
+                      ["Spouse Name", viewingMember.family.spouseName],
+                      ["Children", viewingMember.family.childrenCount ? `${viewingMember.family.childrenCount} child(ren)` : ""],
+                      ["Children Details", viewingMember.family.childrenDetails],
+                      ["Family Branch", viewingMember.family.familyBranch],
+                      ["Family City", viewingMember.family.familyCity],
+                      ["Family Contact", viewingMember.family.familyContactName],
+                      ["Family Contact No.", viewingMember.family.familyContactNumber],
+                      ["Emergency Contact", viewingMember.family.emergencyContactName],
+                      ["Emergency No.", viewingMember.family.emergencyContactNumber],
+                      ["Relationship", viewingMember.family.emergencyRelationship],
+                    ].filter(([, v]) => v).map(([label, val]) => (
+                      <div key={label}>
+                        <p style={{ color: "#aaa", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", margin: 0 }}>{label}</p>
+                        <p style={{ color: "#1a1a1a", fontSize: 13, margin: "3px 0 0" }}>{val}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Documents */}
+              {(viewingMember.photoUrl || viewingMember.cnicFrontUrl || viewingMember.cnicBackUrl || viewingMember.paymentProofUrl) && (
+                <div style={{ marginTop: 24, marginBottom: 20 }}>
+                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Uploaded Documents</p>
+                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                    {[
+                      ["Photo", viewingMember.photoUrl],
+                      ["CNIC Front", viewingMember.cnicFrontUrl],
+                      ["CNIC Back", viewingMember.cnicBackUrl],
+                      ["Payment Proof", viewingMember.paymentProofUrl]
+                    ].filter(([, v]) => v).map(([label, src]) => (
+                      <div key={label} style={{ textAlign: "center" }}>
+                        <a onClick={(e) => { e.preventDefault(); setZoomImage(src as string); }} href="#" style={{ cursor: "pointer", display: "block" }}>
+                          <img src={src as string} alt={label as string} style={{ width: 100, height: 80, objectFit: "cover", borderRadius: 8, display: "block", border: "1px solid #e5e7eb" }} />
+                        </a>
+                        <p style={{ color: "#888", fontSize: 11, marginTop: 4 }}>{label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Additional Photos */}
+              {viewingMember.additionalPhotos && viewingMember.additionalPhotos.length > 0 && (
+                <div style={{ marginTop: 20, marginBottom: 20 }}>
+                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Additional Photos</p>
+                  <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 8 }}>
+                    {viewingMember.additionalPhotos.map((src, i) => (
+                      <a key={i} onClick={(e) => { e.preventDefault(); setZoomImage(src as string); }} href="#" style={{ cursor: "pointer", flexShrink: 0 }}>
+                        <img src={src} alt="" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, border: "1px solid #e5e7eb" }} />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Admin note */}
+              {viewingMember.adminNote && (
+                <div style={{ marginTop: 20, padding: "12px 16px", backgroundColor: "#f0f7f3", borderRadius: 8, border: "1px solid rgba(26,77,46,0.1)" }}>
+                  <p style={{ color: GREEN, fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Admin Note</p>
+                  <p style={{ color: "#555", fontSize: 13, margin: 0 }}>{viewingMember.adminNote}</p>
+                </div>
+              )}
+
+              {/* Password Reset Section */}
+              <div style={{ marginTop: 24, padding: "16px 20px", backgroundColor: "#fef9c3", borderRadius: 10, border: "1px solid rgba(200, 160, 74, 0.3)" }}>
+                <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Reset Member Password</p>
+                <div style={{ display: "flex", gap: 12, alignItems: "flex-end" }}>
+                  <div style={{ flex: 1 }}>
+                    <label style={{ display: "block", fontSize: 12, color: "#666", marginBottom: 6 }}>Set New Temporary Password</label>
+                    <input
+                      type="text"
+                      id={`reset-pass-input-${viewingMember.id}`}
+                      placeholder="e.g. TempPass123"
+                      style={{ width: "100%", padding: "8px 12px", border: "1px solid #ddd", borderRadius: 6, fontSize: 13 }}
+                    />
+                  </div>
+                  <button
+                    onClick={() => {
+                      const input = document.getElementById(`reset-pass-input-${viewingMember.id}`) as HTMLInputElement;
+                      if (input && input.value) {
+                        updateMember(viewingMember.id, { password: input.value }).then(() => {
+                          loadContent();
+                          alert(`Password reset successfully to: ${input.value}`);
+                          input.value = "";
+                        });
+                      } else {
+                        alert("Please type a new password first.");
+                      }
+                    }}
+                    style={{ backgroundColor: GREEN, color: "white", border: "none", borderRadius: 6, padding: "9px 18px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
+                  >
+                    Reset Password
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
+                {viewingMember.status === "pending" && (
+                  <button onClick={() => { approveMember(viewingMember.id); setViewingMember(null); }} style={{ backgroundColor: "#15803d", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                    <UserCheck size={14} /> Approve Member
+                  </button>
+                )}
+                <button onClick={() => setViewingMember(null)} style={{ backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Reject member modal ── */}
+      {selectedMember && (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ backgroundColor: "white", borderRadius: 14, padding: 32, width: "100%", maxWidth: 460, boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
+            <h3 style={{ color: "#b91c1c", fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Reject Application</h3>
+            <p style={{ color: "#555", fontSize: 14, marginBottom: 16 }}>Rejecting application of: <strong>{selectedMember.fullName}</strong></p>
+            <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Reason for rejection (shown to applicant)</label>
+            <textarea rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="e.g. Incomplete documents, CNIC not matching..."
+              style={{ width: "100%", padding: "10px 14px", border: "1px solid rgba(26,77,46,0.2)", borderRadius: 7, fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "'Lato', sans-serif", marginBottom: 20 }} />
+            <div style={{ display: "flex", gap: 12 }}>
+              <button onClick={() => rejectMember(selectedMember.id)} style={{ flex: 1, backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Confirm Rejection</button>
+              <button onClick={() => setSelectedMember(null)} style={{ flex: 1, backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Business detail modal ── */}
+      {viewingBusiness && (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.55)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflowY: "auto" }}>
+          <div style={{ backgroundColor: "white", borderRadius: 16, width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto", boxShadow: "0 24px 64px rgba(0,0,0,0.22)" }}>
+            <div style={{ backgroundColor: GREEN, padding: "20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: "16px 16px 0 0" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                <div style={{ width: 52, height: 52, borderRadius: 8, backgroundColor: GOLD, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {viewingBusiness.logoUrl ? (
+                    <div onClick={() => setZoomImage(viewingBusiness.logoUrl || null)} style={{ cursor: "pointer", width: "100%", height: "100%" }}>
+                      <img src={viewingBusiness.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 8 }} />
+                    </div>
+                  ) : (
+                    <Briefcase size={24} color={GREEN} />
+                  )}
+                </div>
+                <div>
+                  <p style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, margin: 0 }}>{viewingBusiness.businessName}</p>
+                  <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, margin: 0 }}>Category: {viewingBusiness.category} | Package: {viewingBusiness.sponsorshipPackage}</p>
+                </div>
+              </div>
+              <button onClick={() => setViewingBusiness(null)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.7)", cursor: "pointer" }}><X size={22} /></button>
+            </div>
+
+            <div style={{ padding: "28px 28px" }}>
+              <DetailSection title="Owner and Business Info" items={[
+                ["Business Name", viewingBusiness.businessName], ["Owner Name", viewingBusiness.ownerName],
+                ["Category", viewingBusiness.category], ["Sponsorship Package", viewingBusiness.sponsorshipPackage],
+                ["Description", viewingBusiness.description], ["Products/Services", viewingBusiness.productsServices],
+                ["Discount Offer for Members", viewingBusiness.discountOffer || "None"],
+              ]} />
+
+              <DetailSection title="Contact Info and Links" items={[
+                ["Phone", viewingBusiness.phone], ["WhatsApp", viewingBusiness.whatsapp],
+                ["Email", viewingBusiness.email], ["Website", viewingBusiness.website || "—"],
+                ["Social Links", viewingBusiness.socialLinks || "—"],
+                ["City", viewingBusiness.city], ["Address", viewingBusiness.address || "—"],
+              ]} />
+
+              {/* Payment Status Dropdown */}
+              <div style={{ marginBottom: 24, backgroundColor: "#fcf8f0", padding: "16px 20px", borderRadius: 10, border: `1px solid rgba(200,160,74,0.2)` }}>
+                <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Payment Verification</p>
+                <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: 12, color: "#666", marginBottom: 4 }}>Verify Payment Status</label>
+                    <select
+                      value={viewingBusiness.paymentStatus}
+                      onChange={(e) => setBusinessPaymentStatus(viewingBusiness.id, e.target.value as PaymentStatus)}
+                      style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #ddd", fontSize: 13, fontFamily: "'Poppins', sans-serif" }}
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="received">Received</option>
+                      <option value="verified">Verified</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                  </div>
+                  {viewingBusiness.paymentProofUrl && (
+                    <div>
+                      <p style={{ fontSize: 12, color: "#666", margin: "0 0 4px 0" }}>Receipt / Transfer Proof</p>
+                      <a onClick={(e) => { e.preventDefault(); setZoomImage(viewingBusiness.paymentProofUrl || null); }} href="#" style={{ cursor: "pointer", display: "inline-block" }}>
+                        <img src={viewingBusiness.paymentProofUrl} alt="Receipt Proof" style={{ height: 60, borderRadius: 6, border: "1px solid #ddd", display: "block" }} />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Admin note */}
+              {viewingBusiness.adminNote && (
+                <div style={{ marginTop: 20, padding: "12px 16px", backgroundColor: "#fdf2f2", borderRadius: 8, border: "1px solid rgba(185,28,28,0.1)", marginBottom: 20 }}>
+                  <p style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Rejection Note</p>
+                  <p style={{ color: "#555", fontSize: 13, margin: 0 }}>{viewingBusiness.adminNote}</p>
+                </div>
+              )}
+
+              {/* Additional Photos */}
+              {viewingBusiness.additionalPhotos && viewingBusiness.additionalPhotos.length > 0 && (
+                <div style={{ marginTop: 20, marginBottom: 20 }}>
+                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Additional Business Photos</p>
+                  <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 8 }}>
+                    {viewingBusiness.additionalPhotos.map((src, i) => (
+                      <a key={i} onClick={(e) => { e.preventDefault(); setZoomImage(src); }} href="#" style={{ cursor: "pointer", flexShrink: 0 }}>
+                        <img src={src} alt="" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, border: "1px solid #e5e7eb" }} />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
+                {viewingBusiness.status === "pending" && (
+                  <>
+                    <button onClick={() => { approveBusiness(viewingBusiness.id); setViewingBusiness(null); }} style={{ backgroundColor: "#15803d", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                      <UserCheck size={14} /> Approve listing
+                    </button>
+                    <button onClick={() => { setSelectedBusiness(viewingBusiness); setViewingBusiness(null); setBusinessRejectReason(""); }} style={{ backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                      <UserX size={14} /> Reject listing
+                    </button>
+                  </>
+                )}
+                <button onClick={() => setViewingBusiness(null)} style={{ backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Reject business modal ── */}
+      {selectedBusiness && (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ backgroundColor: "white", borderRadius: 14, padding: 32, width: "100%", maxWidth: 460, boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
+            <h3 style={{ color: "#b91c1c", fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Reject Business Listing</h3>
+            <p style={{ color: "#555", fontSize: 14, marginBottom: 16 }}>Rejecting: <strong>{selectedBusiness.businessName}</strong></p>
+            <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Reason for rejection</label>
+            <textarea rows={3} value={businessRejectReason} onChange={(e) => setBusinessRejectReason(e.target.value)} placeholder="e.g. Invalid payment proof, inappropriate details..."
+              style={{ width: "100%", padding: "10px 14px", border: "1px solid rgba(26,77,46,0.2)", borderRadius: 7, fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "'Lato', sans-serif", marginBottom: 20 }} />
+            <div style={{ display: "flex", gap: 12 }}>
+              <button onClick={() => rejectBusiness(selectedBusiness.id)} style={{ flex: 1, backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Confirm Rejection</button>
+              <button onClick={() => setSelectedBusiness(null)} style={{ flex: 1, backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Matrimonial detail modal ── */}
+      {viewingMatrimonial && (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.55)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflowY: "auto" }}>
+          <div style={{ backgroundColor: "white", borderRadius: 16, width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto", boxShadow: "0 24px 64px rgba(0,0,0,0.22)" }}>
+            <div style={{ backgroundColor: GREEN, padding: "20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: "16px 16px 0 0" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                <div style={{ width: 52, height: 52, borderRadius: "50%", backgroundColor: GOLD, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {viewingMatrimonial.photoUrl ? (
+                    <div onClick={() => setZoomImage(viewingMatrimonial.photoUrl || null)} style={{ cursor: "pointer", width: "100%", height: "100%" }}>
+                      <img src={viewingMatrimonial.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                    </div>
+                  ) : (
+                    <Heart size={24} color={GREEN} />
+                  )}
+                </div>
+                <div>
+                  <p style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, margin: 0 }}>{viewingMatrimonial.name}</p>
+                  <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, margin: 0 }}>Matrimonial Candidate ({viewingMatrimonial.gender}, {viewingMatrimonial.age} Years)</p>
+                </div>
+              </div>
+              <button onClick={() => setViewingMatrimonial(null)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.7)", cursor: "pointer" }}><X size={22} /></button>
+            </div>
+
+            <div style={{ padding: "28px 28px" }}>
+              <DetailSection title="Candidate Details" items={[
+                ["Full Name", viewingMatrimonial.name], ["Gender", viewingMatrimonial.gender],
+                ["Age", viewingMatrimonial.age], ["City", viewingMatrimonial.city],
+                ["Education", viewingMatrimonial.education], ["Profession", viewingMatrimonial.profession],
+              ]} />
+
+              <DetailSection title="Proposal and Requirements" items={[
+                ["Family Background", viewingMatrimonial.familyBackground || "—"],
+                ["Partner Requirements", viewingMatrimonial.requirements || "—"],
+                ["Contact No / WhatsApp", viewingMatrimonial.contact],
+              ]} />
+
+              {/* WhatsApp direct-action */}
+              {viewingMatrimonial.contact && (
+                <div style={{ marginBottom: 24 }}>
+                  <a
+                    href={`https://wa.me/${viewingMatrimonial.contact.replace(/\D/g, "")}`}
+                    target="_blank" rel="noreferrer"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 8, backgroundColor: "#25D366", color: "white", padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
+                  >
+                    <MessageCircle size={15} /> Contact Candidate via WhatsApp
+                  </a>
+                </div>
+              )}
+
+              {/* Payment Status Dropdown */}
+              <div style={{ marginBottom: 24, backgroundColor: "#fcf8f0", padding: "16px 20px", borderRadius: 10, border: `1px solid rgba(200,160,74,0.2)` }}>
+                <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Payment Verification</p>
+                <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: 12, color: "#666", marginBottom: 4 }}>Verify Payment Status</label>
+                    <select
+                      value={viewingMatrimonial.paymentStatus}
+                      onChange={(e) => setMatrimonialPaymentStatus(viewingMatrimonial.id, e.target.value as MatrimonialPaymentStatus)}
+                      style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #ddd", fontSize: 13, fontFamily: "'Poppins', sans-serif" }}
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="received">Received</option>
+                      <option value="verified">Verified</option>
+                      <option value="rejected">Rejected</option>
+                    </select>
+                  </div>
+                  {viewingMatrimonial.paymentProofUrl && (
+                    <div>
+                      <p style={{ fontSize: 12, color: "#666", margin: "0 0 4px 0" }}>Receipt / Transfer Proof</p>
+                      <a onClick={(e) => { e.preventDefault(); setZoomImage(viewingMatrimonial.paymentProofUrl || null); }} href="#" style={{ cursor: "pointer", display: "inline-block" }}>
+                        <img src={viewingMatrimonial.paymentProofUrl} alt="Receipt Proof" style={{ height: 60, borderRadius: 6, border: "1px solid #ddd", display: "block" }} />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Admin note */}
+              {viewingMatrimonial.adminNote && (
+                <div style={{ marginTop: 20, padding: "12px 16px", backgroundColor: "#fdf2f2", borderRadius: 8, border: "1px solid rgba(185,28,28,0.1)", marginBottom: 20 }}>
+                  <p style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Rejection Note</p>
+                  <p style={{ color: "#555", fontSize: 13, margin: 0 }}>{viewingMatrimonial.adminNote}</p>
+                </div>
+              )}
+
+              {/* Additional Photos */}
+              {viewingMatrimonial.additionalPhotos && viewingMatrimonial.additionalPhotos.length > 0 && (
+                <div style={{ marginTop: 20, marginBottom: 20 }}>
+                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Additional Candidate Photos</p>
+                  <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 8 }}>
+                    {viewingMatrimonial.additionalPhotos.map((src, i) => (
+                      <a key={i} onClick={(e) => { e.preventDefault(); setZoomImage(src); }} href="#" style={{ cursor: "pointer", flexShrink: 0 }}>
+                        <img src={src} alt="" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, border: "1px solid #e5e7eb" }} />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
+                {viewingMatrimonial.status === "pending" && (
+                  <>
+                    <button onClick={() => { approveMatrimonial(viewingMatrimonial.id); setViewingMatrimonial(null); }} style={{ backgroundColor: "#15803d", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                      <UserCheck size={14} /> Approve Submission
+                    </button>
+                    <button onClick={() => { setSelectedMatrimonial(viewingMatrimonial); setViewingMatrimonial(null); setMatrimonialRejectReason(""); }} style={{ backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                      <UserX size={14} /> Reject Submission
+                    </button>
+                  </>
+                )}
+                <button onClick={() => setViewingMatrimonial(null)} style={{ backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Close</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Reject matrimonial modal ── */}
+      {selectedMatrimonial && (
+        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div style={{ backgroundColor: "white", borderRadius: 14, padding: 32, width: "100%", maxWidth: 460, boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
+            <h3 style={{ color: "#b91c1c", fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Reject Matrimonial Submission</h3>
+            <p style={{ color: "#555", fontSize: 14, marginBottom: 16 }}>Rejecting: <strong>{selectedMatrimonial.name}</strong></p>
+            <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Reason for rejection</label>
+            <textarea rows={3} value={matrimonialRejectReason} onChange={(e) => setMatrimonialRejectReason(e.target.value)} placeholder="e.g. Incomplete information, invalid receipt..."
+              style={{ width: "100%", padding: "10px 14px", border: "1px solid rgba(26,77,46,0.2)", borderRadius: 7, fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "'Lato', sans-serif", marginBottom: 20 }} />
+            <div style={{ display: "flex", gap: 12 }}>
+              <button onClick={() => rejectMatrimonial(selectedMatrimonial.id)} style={{ flex: 1, backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Confirm Rejection</button>
+              <button onClick={() => setSelectedMatrimonial(null)} style={{ flex: 1, backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── News form modal ── */}
+      {showNewsForm && (
+        <FormModal title={editingNews ? "Edit Article" : "Add Article"} onClose={() => setShowNewsForm(false)} onSubmit={submitNews} err={newsErr} maxWidth={800} loading={newsLoading}>
+          <FormField label="Headline *" type="text" value={newsForm.title} onChange={(v) => setNewsForm((f) => ({ ...f, title: v }))} placeholder="News headline..." />
+          <FormField label="Date" type="date" value={newsForm.date} onChange={(v) => setNewsForm((f) => ({ ...f, date: v }))} />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            <div>
+              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Category</label>
+              <select value={newsForm.category} onChange={(e) => setNewsForm((f) => ({ ...f, category: e.target.value }))} style={selectStyle}>
+                {["Announcement", "Education", "Welfare", "Organisation", "Overseas"].map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Status</label>
+              <select value={newsForm.status} onChange={(e) => setNewsForm((f) => ({ ...f, status: e.target.value as ContentStatus }))} style={selectStyle}>
+                <option value="draft">Draft</option>
+                <option value="published">Published</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Content *</label>
+            <RichTextEditor value={newsForm.body} onChange={(v) => setNewsForm((f) => ({ ...f, body: v }))} placeholder="Full article content..." />
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <MultiImageUpload
+              label="Article Photos (Optional)"
+              images={newsForm.images || []}
+              onChange={(imgs) => setNewsForm((f) => ({ ...f, images: imgs }))}
+            />
+          </div>
+
+          {/* Live Preview Panel */}
+          <div style={{ marginTop: 24, padding: 20, backgroundColor: "#fdfbf7", border: `1px solid rgba(200, 160, 74, 0.3)`, borderRadius: 10 }}>
+            <p style={{ color: GOLD, fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Live Article Preview</p>
+            <div style={{ backgroundColor: "white", padding: 24, borderRadius: 8, border: "1px solid #eee" }}>
+              <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8 }}>{newsForm.category}</span>
+              <h2 dir="auto" style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, marginTop: 10, marginBottom: 8 }}>{newsForm.title || "Untitled Article"}</h2>
+              <p style={{ color: "#888", fontSize: 12, marginBottom: 16 }}>{new Date(newsForm.date).toLocaleDateString()} · Status: <span style={{ textTransform: "capitalize", fontWeight: 600 }}>{newsForm.status}</span></p>
+              <div dir="auto"
+                style={{ fontSize: 14, color: "#333", lineHeight: 1.7 }}
+                dangerouslySetInnerHTML={{ __html: newsForm.body || "<em>No content yet. Start typing...</em>" }}
+              />
+              {newsForm.images && newsForm.images.length > 0 && (
+                <div style={{ display: "flex", gap: 10, marginTop: 16, overflowX: "auto", paddingBottom: 6 }}>
+                  {newsForm.images.map((src, i) => (
+                    <img key={i} src={src} alt="" style={{ height: 80, width: 110, objectFit: "cover", borderRadius: 6, border: "1px solid #ddd" }} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </FormModal>
+      )}
+
+      {/* ── Event form modal ── */}
+      {showEventForm && (
+        <FormModal title={editingEvent ? "Edit Event" : "Add Event"} onClose={() => setShowEventForm(false)} onSubmit={submitEvent} err={eventErr} maxWidth={800} loading={eventLoading}>
+          <FormField label="Event Title *" type="text" value={eventForm.title} onChange={(v) => setEventForm((f) => ({ ...f, title: v }))} placeholder="Event name..." />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            <FormField label="Date *" type="date" value={eventForm.date} onChange={(v) => setEventForm((f) => ({ ...f, date: v }))} />
+            <FormField label="Time" type="text" value={eventForm.time || ""} onChange={(v) => setEventForm((f) => ({ ...f, time: v }))} placeholder="e.g. 10:00 AM" />
+          </div>
+          <FormField label="Location *" type="text" value={eventForm.location || ""} onChange={(v) => setEventForm((f) => ({ ...f, location: v }))} placeholder="Venue name, city..." />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            <div>
+              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Category</label>
+              <select value={eventForm.category} onChange={(e) => setEventForm((f) => ({ ...f, category: e.target.value }))} style={selectStyle}>
+                {["Meeting", "Welfare", "Election", "Education", "Convention"].map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Status</label>
+              <select value={eventForm.status} onChange={(e) => setEventForm((f) => ({ ...f, status: e.target.value as ContentStatus }))} style={selectStyle}>
+                <option value="draft">Draft</option>
+                <option value="published">Published</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Description</label>
+            <RichTextEditor value={eventForm.desc} onChange={(v) => setEventForm((f) => ({ ...f, desc: v }))} placeholder="Event details..." />
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <MultiImageUpload
+              label="Event Photos (Optional)"
+              images={eventForm.images || []}
+              onChange={(imgs) => setEventForm((f) => ({ ...f, images: imgs }))}
+            />
+          </div>
+
+          {/* Live Preview Panel */}
+          <div style={{ marginTop: 24, padding: 20, backgroundColor: "#fdfbf7", border: `1px solid rgba(200, 160, 74, 0.3)`, borderRadius: 10 }}>
+            <p style={{ color: GOLD, fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Live Event Preview</p>
+            <div style={{ backgroundColor: "white", padding: 24, borderRadius: 8, border: "1px solid #eee" }}>
+              <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8 }}>{eventForm.category}</span>
+              <h2 dir="auto" style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, marginTop: 10, marginBottom: 8 }}>{eventForm.title || "Untitled Event"}</h2>
+              <p style={{ color: "#666", fontSize: 13, marginBottom: 12 }}>
+                <strong>Date:</strong> {eventForm.date || "—"} | <strong>Time:</strong> {eventForm.time || "—"}<br />
+                <strong>Location:</strong> {eventForm.location || "—"}
+              </p>
+              <div dir="auto"
+                style={{ fontSize: 14, color: "#333", lineHeight: 1.7 }}
+                dangerouslySetInnerHTML={{ __html: eventForm.desc || "<em>No description yet.</em>" }}
+              />
+              {eventForm.images && eventForm.images.length > 0 && (
+                <div style={{ display: "flex", gap: 10, marginTop: 16, overflowX: "auto", paddingBottom: 6 }}>
+                  {eventForm.images.map((src, i) => (
+                    <img key={i} src={src} alt="" style={{ height: 80, width: 110, objectFit: "cover", borderRadius: 6, border: "1px solid #ddd" }} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </FormModal>
+      )}
+
+      {/* ── New Tabs ── */}
+      {tab === "settings" && <SettingsTab />}
+      {tab === "overseas" && <OverseasTab />}
+      {tab === "media" && <MediaTab />}
+      {tab === "leadership" && <LeadershipTab />}
+      {tab === "analytics" && <AnalyticsTab />}
+      {tab === "admins" && <AdminsTab />}
+
+      {tab === "messages" && (
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+            <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 700, margin: 0 }}>Message Requests</h2>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <span style={{ fontSize: 13, color: "#666", fontWeight: 600 }}>Filter by Date:</span>
+              <select 
+                value={messageDateFilter}
+                onChange={(e) => setMessageDateFilter(e.target.value)}
+                style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ddd", outline: "none", fontFamily: "'Inter', sans-serif" }}
+              >
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="week">This Week</option>
+              </select>
+            </div>
+          </div>
+
+          {messages.length === 0 && <div style={{ textAlign: "center", padding: "64px 0", color: "#999", fontSize: 15 }}>No messages found.</div>}
+
+          {messages.length > 0 && (
+            <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "hidden", boxShadow: "0 2px 14px rgba(0,0,0,0.05)" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                <thead>
+                  <tr style={{ backgroundColor: "#f9fafb", borderBottom: "1px solid #eee" }}>
+                    <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600 }}>Status</th>
+                    <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600 }}>Sender Info</th>
+                    <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600 }}>Message</th>
+                    <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600 }}>Date</th>
+                    <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600, textAlign: "right" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {messages.map((msg) => (
+                    <tr key={msg.id} style={{ borderBottom: "1px solid #eee", backgroundColor: msg.status === "unread" ? "#fffcfc" : "white" }}>
+                      <td style={{ padding: "16px 24px" }}>
+                        <span style={{ display: "inline-block", fontSize: 10, backgroundColor: msg.type === "contact" ? "#e0f2fe" : "#fef08a", color: msg.type === "contact" ? "#0284c7" : "#a16207", padding: "4px 8px", borderRadius: 12, fontWeight: 700, textTransform: "uppercase", marginBottom: 6 }}>{msg.type.replace("_", " ")}</span>
+                        <br/>
+                        <span style={{ display: "inline-block", fontSize: 10, backgroundColor: msg.status === "unread" ? "#fee2e2" : "#d1fae5", color: msg.status === "unread" ? "#b91c1c" : "#047857", padding: "4px 8px", borderRadius: 12, fontWeight: 700 }}>{msg.status.toUpperCase()}</span>
+                      </td>
+                      <td style={{ padding: "16px 24px" }}>
+                        <h4 style={{ margin: "0 0 4px 0", color: GREEN, fontSize: 15 }}>{msg.name}</h4>
+                        <a href={`mailto:${msg.email}`} style={{ color: "#666", fontSize: 13, display: "flex", alignItems: "center", gap: 4, textDecoration: "none" }}><Mail size={12} /> {msg.email}</a>
+                        {msg.phone && <a href={`tel:${msg.phone}`} style={{ color: "#666", fontSize: 13, display: "flex", alignItems: "center", gap: 4, textDecoration: "none", marginTop: 4 }}><Phone size={12} /> {msg.phone}</a>}
+                      </td>
+                      <td style={{ padding: "16px 24px", maxWidth: 200 }}>
+                        <div dir="auto" style={{ fontSize: 13, color: "#444", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {msg.message}
+                        </div>
+                      </td>
+                      <td style={{ padding: "16px 24px", fontSize: 13, color: "#666" }}>
+                        {new Date(msg.createdAt).toLocaleDateString()}<br/>
+                        <span style={{ fontSize: 11, color: "#aaa" }}>{new Date(msg.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                      </td>
+                      <td style={{ padding: "16px 24px", textAlign: "right" }}>
+                        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap", alignItems: "center" }}>
+                          <button onClick={() => setViewingMessage(msg)} style={actionBtn(GREEN)}><Eye size={14} /> View</button>
+                          {msg.type === "forgot_password" && (
+                            <button onClick={() => { setTab("members"); }} style={actionBtn(GOLD)}>Reset Password</button>
+                          )}
+                          {msg.status === "unread" ? (
+                            <button onClick={() => handleUpdateMessageStatus(msg.id, "resolved")} style={actionBtn("#10b981")}><CheckCircle size={14} /> Resolve</button>
+                          ) : (
+                            <button onClick={() => handleUpdateMessageStatus(msg.id, "unread")} style={actionBtn("#6b7280", true)}><Clock size={14} /> Unread</button>
+                          )}
+                          <button onClick={() => handleDeleteMessage(msg.id)} style={actionBtn("#ef4444")}><Trash2 size={14} /> Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
-              {filteredMatrimonials.length === 0 && (
-                <div style={{ textAlign: "center", padding: 48, color: "#aaa" }}>No matrimonial inquiries in this category.</div>
-              )}
-              {paginatedMatrimonials.totalPages > 0 && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 24px", borderTop: "1px solid #f5f5f5", fontFamily: "'Lato', sans-serif" }}>
-                  <span style={{ fontSize: 13, color: "#666" }}>Showing page {matrimonialsPage} of {paginatedMatrimonials.totalPages}</span>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button disabled={matrimonialsPage === 1} onClick={() => setMatrimonialsPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, matrimonialsPage === 1)}><ChevronLeft size={14} /> Prev</button>
-                    <button disabled={!paginatedMatrimonials.hasMore} onClick={() => setMatrimonialsPage(p => Math.min(p + 1, paginatedMatrimonials.totalPages))} style={actionBtn(GREEN, !paginatedMatrimonials.hasMore)}>Next <ChevronRight size={14} /></button>
-                  </div>
-                </div>
-              )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* ── Member detail modal ── */}
-        {viewingMember && (
-          <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.55)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflowY: "auto" }}>
-            <div style={{ backgroundColor: "white", borderRadius: 16, width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto", boxShadow: "0 24px 64px rgba(0,0,0,0.22)" }}>
-              {/* Modal header */}
-              <div style={{ backgroundColor: GREEN, padding: "20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: "16px 16px 0 0" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  {viewingMember.photoUrl
-                    ? <img src={viewingMember.photoUrl} alt="" style={{ width: 52, height: 52, borderRadius: "50%", objectFit: "cover", border: `3px solid ${GOLD}` }} />
-                    : <div style={{ width: 52, height: 52, borderRadius: "50%", backgroundColor: GOLD, display: "flex", alignItems: "center", justifyContent: "center" }}><span style={{ color: GREEN, fontWeight: 700, fontSize: 22 }}>{viewingMember.fullName[0]}</span></div>
-                  }
+          {messagesTotalPages > 0 && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 32 }}>
+              <span style={{ fontSize: 13, color: "#666" }}>Page {messagesPage} of {messagesTotalPages}</span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button disabled={messagesPage === 1} onClick={() => setMessagesPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, messagesPage === 1)}><ChevronLeft size={16} /> Prev</button>
+                <button disabled={(messagesPage >= messagesTotalPages)} onClick={() => setMessagesPage(p => Math.min(p + 1, messagesTotalPages))} style={actionBtn(GREEN, (messagesPage >= messagesTotalPages))}>Next <ChevronRight size={16} /></button>
+              </div>
+            </div>
+          )}
+
+          {viewingMessage && (
+            <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+              <div style={{ backgroundColor: "white", borderRadius: 12, padding: 32, width: "100%", maxWidth: 600, maxHeight: "90vh", overflowY: "auto", position: "relative", boxShadow: "0 10px 40px rgba(0,0,0,0.2)" }}>
+                <button onClick={() => setViewingMessage(null)} style={{ position: "absolute", top: 24, right: 24, background: "transparent", border: "none", cursor: "pointer", color: "#666" }}><X size={20}/></button>
+                <h3 style={{ margin: "0 0 16px 0", color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22 }}>Message Details</h3>
+                
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24, padding: 16, backgroundColor: "#f9fafb", borderRadius: 8 }}>
                   <div>
-                    <p style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, margin: 0 }}>{viewingMember.fullName}</p>
-                    <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                      {viewingMember.memberNo && <span style={{ backgroundColor: GOLD, color: "#1a1a1a", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 10 }}>{viewingMember.memberNo}</span>}
-                      <span style={{ backgroundColor: "rgba(255,255,255,0.2)", color: "white", fontSize: 11, padding: "2px 8px", borderRadius: 10 }}>{viewingMember.membershipType} member</span>
-                    </div>
-                  </div>
-                </div>
-                <button onClick={() => setViewingMember(null)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.7)", cursor: "pointer" }}><X size={22} /></button>
-              </div>
-
-              <div style={{ padding: "28px 28px" }}>
-                {/* Personal */}
-                <DetailSection title="Personal Information" items={[
-                  ["Full Name", viewingMember.fullName], ["Father's Name", viewingMember.fatherName],
-                  ["CNIC", viewingMember.cnic], ["Date of Birth", viewingMember.dob ? new Date(viewingMember.dob).toLocaleDateString("en-PK", { day: "numeric", month: "long", year: "numeric" }) : "—"],
-                  ["Gender", viewingMember.gender], ["Blood Group", viewingMember.bloodGroup],
-                ]} />
-
-                {/* Contact — including WhatsApp (admin only) */}
-                <DetailSection title="Contact Information" badge="WhatsApp visible to admin only" items={[
-                  ["Email", viewingMember.email], ["Phone", viewingMember.phone],
-                  ["WhatsApp", viewingMember.whatsapp || viewingMember.phone],
-                  ["City", viewingMember.city], ["District", viewingMember.district],
-                  ["Province", viewingMember.province], ["Address", viewingMember.address],
-                ]} />
-
-                {/* WhatsApp quick-action */}
-                {(viewingMember.whatsapp || viewingMember.phone) && (
-                  <div style={{ marginBottom: 24 }}>
-                    <a
-                      href={`https://wa.me/${(viewingMember.whatsapp || viewingMember.phone).replace(/\D/g, "")}`}
-                      target="_blank" rel="noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 8, backgroundColor: "#25D366", color: "white", padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
-                      Message on WhatsApp
-                    </a>
-                  </div>
-                )}
-
-                {/* Professional */}
-                <DetailSection title="Education and Occupation" items={[
-                  ["Education", viewingMember.education], ["Occupation", viewingMember.occupation],
-                ]} />
-
-                {/* Family Info */}
-                {viewingMember.family && Object.values(viewingMember.family).some(Boolean) && (
-                  <div style={{ marginBottom: 24 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                      <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: 0 }}>Family Information</p>
-                      <span style={{ backgroundColor: "#fef9c3", color: "#854d0e", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 8 }}>🔒 Admin Only</span>
-                    </div>
-                    <div style={{ backgroundColor: "#f8f5ef", borderRadius: 10, padding: "16px 20px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                      {[
-                        ["Spouse Name", viewingMember.family.spouseName],
-                        ["Children", viewingMember.family.childrenCount ? `${viewingMember.family.childrenCount} child(ren)` : ""],
-                        ["Children Details", viewingMember.family.childrenDetails],
-                        ["Family Branch", viewingMember.family.familyBranch],
-                        ["Family City", viewingMember.family.familyCity],
-                        ["Family Contact", viewingMember.family.familyContactName],
-                        ["Family Contact No.", viewingMember.family.familyContactNumber],
-                        ["Emergency Contact", viewingMember.family.emergencyContactName],
-                        ["Emergency No.", viewingMember.family.emergencyContactNumber],
-                        ["Relationship", viewingMember.family.emergencyRelationship],
-                      ].filter(([, v]) => v).map(([label, val]) => (
-                        <div key={label}>
-                          <p style={{ color: "#aaa", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", margin: 0 }}>{label}</p>
-                          <p style={{ color: "#1a1a1a", fontSize: 13, margin: "3px 0 0" }}>{val}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Documents */}
-                {(viewingMember.photoUrl || viewingMember.cnicFrontUrl || viewingMember.cnicBackUrl || viewingMember.paymentProofUrl) && (
-                  <div style={{ marginTop: 24, marginBottom: 20 }}>
-                    <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Uploaded Documents</p>
-                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                      {[
-                        ["Photo", viewingMember.photoUrl],
-                        ["CNIC Front", viewingMember.cnicFrontUrl],
-                        ["CNIC Back", viewingMember.cnicBackUrl],
-                        ["Payment Proof", viewingMember.paymentProofUrl]
-                      ].filter(([, v]) => v).map(([label, src]) => (
-                        <div key={label} style={{ textAlign: "center" }}>
-                          <a onClick={(e) => { e.preventDefault(); setZoomImage(src as string); }} href="#" style={{ cursor: "pointer", display: "block" }}>
-                            <img src={src as string} alt={label as string} style={{ width: 100, height: 80, objectFit: "cover", borderRadius: 8, display: "block", border: "1px solid #e5e7eb" }} />
-                          </a>
-                          <p style={{ color: "#888", fontSize: 11, marginTop: 4 }}>{label}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Additional Photos */}
-                {viewingMember.additionalPhotos && viewingMember.additionalPhotos.length > 0 && (
-                  <div style={{ marginTop: 20, marginBottom: 20 }}>
-                    <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Additional Photos</p>
-                    <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 8 }}>
-                      {viewingMember.additionalPhotos.map((src, i) => (
-                        <a key={i} onClick={(e) => { e.preventDefault(); setZoomImage(src as string); }} href="#" style={{ cursor: "pointer", flexShrink: 0 }}>
-                          <img src={src} alt="" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, border: "1px solid #e5e7eb" }} />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Admin note */}
-                {viewingMember.adminNote && (
-                  <div style={{ marginTop: 20, padding: "12px 16px", backgroundColor: "#f0f7f3", borderRadius: 8, border: "1px solid rgba(26,77,46,0.1)" }}>
-                    <p style={{ color: GREEN, fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Admin Note</p>
-                    <p style={{ color: "#555", fontSize: 13, margin: 0 }}>{viewingMember.adminNote}</p>
-                  </div>
-                )}
-
-                {/* Password Reset Section */}
-                <div style={{ marginTop: 24, padding: "16px 20px", backgroundColor: "#fef9c3", borderRadius: 10, border: "1px solid rgba(200, 160, 74, 0.3)" }}>
-                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Reset Member Password</p>
-                  <div style={{ display: "flex", gap: 12, alignItems: "flex-end" }}>
-                    <div style={{ flex: 1 }}>
-                      <label style={{ display: "block", fontSize: 12, color: "#666", marginBottom: 6 }}>Set New Temporary Password</label>
-                      <input
-                        type="text"
-                        id={`reset-pass-input-${viewingMember.id}`}
-                        placeholder="e.g. TempPass123"
-                        style={{ width: "100%", padding: "8px 12px", border: "1px solid #ddd", borderRadius: 6, fontSize: 13 }}
-                      />
-                    </div>
-                    <button
-                      onClick={() => {
-                        const input = document.getElementById(`reset-pass-input-${viewingMember.id}`) as HTMLInputElement;
-                        if (input && input.value) {
-                          updateMember(viewingMember.id, { password: input.value }).then(() => {
-                            loadContent();
-                            alert(`Password reset successfully to: ${input.value}`);
-                            input.value = "";
-                          });
-                        } else {
-                          alert("Please type a new password first.");
-                        }
-                      }}
-                      style={{ backgroundColor: GREEN, color: "white", border: "none", borderRadius: 6, padding: "9px 18px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
-                    >
-                      Reset Password
-                    </button>
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
-                  {viewingMember.status === "pending" && (
-                    <button onClick={() => { approveMember(viewingMember.id); setViewingMember(null); }} style={{ backgroundColor: "#15803d", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-                      <UserCheck size={14} /> Approve Member
-                    </button>
-                  )}
-                  <button onClick={() => setViewingMember(null)} style={{ backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Close</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Reject member modal ── */}
-        {selectedMember && (
-          <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-            <div style={{ backgroundColor: "white", borderRadius: 14, padding: 32, width: "100%", maxWidth: 460, boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
-              <h3 style={{ color: "#b91c1c", fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Reject Application</h3>
-              <p style={{ color: "#555", fontSize: 14, marginBottom: 16 }}>Rejecting application of: <strong>{selectedMember.fullName}</strong></p>
-              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Reason for rejection (shown to applicant)</label>
-              <textarea rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder="e.g. Incomplete documents, CNIC not matching..."
-                style={{ width: "100%", padding: "10px 14px", border: "1px solid rgba(26,77,46,0.2)", borderRadius: 7, fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "'Lato', sans-serif", marginBottom: 20 }} />
-              <div style={{ display: "flex", gap: 12 }}>
-                <button onClick={() => rejectMember(selectedMember.id)} style={{ flex: 1, backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Confirm Rejection</button>
-                <button onClick={() => setSelectedMember(null)} style={{ flex: 1, backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Cancel</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Business detail modal ── */}
-        {viewingBusiness && (
-          <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.55)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflowY: "auto" }}>
-            <div style={{ backgroundColor: "white", borderRadius: 16, width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto", boxShadow: "0 24px 64px rgba(0,0,0,0.22)" }}>
-              <div style={{ backgroundColor: GREEN, padding: "20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: "16px 16px 0 0" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <div style={{ width: 52, height: 52, borderRadius: 8, backgroundColor: GOLD, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {viewingBusiness.logoUrl ? (
-                      <div onClick={() => setZoomImage(viewingBusiness.logoUrl || null)} style={{ cursor: "pointer", width: "100%", height: "100%" }}>
-                        <img src={viewingBusiness.logoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 8 }} />
-                      </div>
-                    ) : (
-                      <Briefcase size={24} color={GREEN} />
-                    )}
+                    <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 4 }}>Sender Name</div>
+                    <div style={{ fontSize: 14, color: "#333", fontWeight: 600 }}>{viewingMessage.name}</div>
                   </div>
                   <div>
-                    <p style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, margin: 0 }}>{viewingBusiness.businessName}</p>
-                    <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, margin: 0 }}>Category: {viewingBusiness.category} | Package: {viewingBusiness.sponsorshipPackage}</p>
-                  </div>
-                </div>
-                <button onClick={() => setViewingBusiness(null)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.7)", cursor: "pointer" }}><X size={22} /></button>
-              </div>
-
-              <div style={{ padding: "28px 28px" }}>
-                <DetailSection title="Owner and Business Info" items={[
-                  ["Business Name", viewingBusiness.businessName], ["Owner Name", viewingBusiness.ownerName],
-                  ["Category", viewingBusiness.category], ["Sponsorship Package", viewingBusiness.sponsorshipPackage],
-                  ["Description", viewingBusiness.description], ["Products/Services", viewingBusiness.productsServices],
-                  ["Discount Offer for Members", viewingBusiness.discountOffer || "None"],
-                ]} />
-
-                <DetailSection title="Contact Info and Links" items={[
-                  ["Phone", viewingBusiness.phone], ["WhatsApp", viewingBusiness.whatsapp],
-                  ["Email", viewingBusiness.email], ["Website", viewingBusiness.website || "—"],
-                  ["Social Links", viewingBusiness.socialLinks || "—"],
-                  ["City", viewingBusiness.city], ["Address", viewingBusiness.address || "—"],
-                ]} />
-
-                {/* Payment Status Dropdown */}
-                <div style={{ marginBottom: 24, backgroundColor: "#fcf8f0", padding: "16px 20px", borderRadius: 10, border: `1px solid rgba(200,160,74,0.2)` }}>
-                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Payment Verification</p>
-                  <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-                    <div>
-                      <label style={{ display: "block", fontSize: 12, color: "#666", marginBottom: 4 }}>Verify Payment Status</label>
-                      <select
-                        value={viewingBusiness.paymentStatus}
-                        onChange={(e) => setBusinessPaymentStatus(viewingBusiness.id, e.target.value as PaymentStatus)}
-                        style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #ddd", fontSize: 13, fontFamily: "'Poppins', sans-serif" }}
-                      >
-                        <option value="pending">Pending</option>
-                        <option value="received">Received</option>
-                        <option value="verified">Verified</option>
-                        <option value="rejected">Rejected</option>
-                      </select>
-                    </div>
-                    {viewingBusiness.paymentProofUrl && (
-                      <div>
-                        <p style={{ fontSize: 12, color: "#666", margin: "0 0 4px 0" }}>Receipt / Transfer Proof</p>
-                        <a onClick={(e) => { e.preventDefault(); setZoomImage(viewingBusiness.paymentProofUrl || null); }} href="#" style={{ cursor: "pointer", display: "inline-block" }}>
-                          <img src={viewingBusiness.paymentProofUrl} alt="Receipt Proof" style={{ height: 60, borderRadius: 6, border: "1px solid #ddd", display: "block" }} />
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Admin note */}
-                {viewingBusiness.adminNote && (
-                  <div style={{ marginTop: 20, padding: "12px 16px", backgroundColor: "#fdf2f2", borderRadius: 8, border: "1px solid rgba(185,28,28,0.1)", marginBottom: 20 }}>
-                    <p style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Rejection Note</p>
-                    <p style={{ color: "#555", fontSize: 13, margin: 0 }}>{viewingBusiness.adminNote}</p>
-                  </div>
-                )}
-
-                {/* Additional Photos */}
-                {viewingBusiness.additionalPhotos && viewingBusiness.additionalPhotos.length > 0 && (
-                  <div style={{ marginTop: 20, marginBottom: 20 }}>
-                    <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Additional Business Photos</p>
-                    <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 8 }}>
-                      {viewingBusiness.additionalPhotos.map((src, i) => (
-                        <a key={i} onClick={(e) => { e.preventDefault(); setZoomImage(src); }} href="#" style={{ cursor: "pointer", flexShrink: 0 }}>
-                          <img src={src} alt="" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, border: "1px solid #e5e7eb" }} />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
-                  {viewingBusiness.status === "pending" && (
-                    <>
-                      <button onClick={() => { approveBusiness(viewingBusiness.id); setViewingBusiness(null); }} style={{ backgroundColor: "#15803d", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-                        <UserCheck size={14} /> Approve listing
-                      </button>
-                      <button onClick={() => { setSelectedBusiness(viewingBusiness); setViewingBusiness(null); setBusinessRejectReason(""); }} style={{ backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-                        <UserX size={14} /> Reject listing
-                      </button>
-                    </>
-                  )}
-                  <button onClick={() => setViewingBusiness(null)} style={{ backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Close</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Reject business modal ── */}
-        {selectedBusiness && (
-          <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-            <div style={{ backgroundColor: "white", borderRadius: 14, padding: 32, width: "100%", maxWidth: 460, boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
-              <h3 style={{ color: "#b91c1c", fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Reject Business Listing</h3>
-              <p style={{ color: "#555", fontSize: 14, marginBottom: 16 }}>Rejecting: <strong>{selectedBusiness.businessName}</strong></p>
-              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Reason for rejection</label>
-              <textarea rows={3} value={businessRejectReason} onChange={(e) => setBusinessRejectReason(e.target.value)} placeholder="e.g. Invalid payment proof, inappropriate details..."
-                style={{ width: "100%", padding: "10px 14px", border: "1px solid rgba(26,77,46,0.2)", borderRadius: 7, fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "'Lato', sans-serif", marginBottom: 20 }} />
-              <div style={{ display: "flex", gap: 12 }}>
-                <button onClick={() => rejectBusiness(selectedBusiness.id)} style={{ flex: 1, backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Confirm Rejection</button>
-                <button onClick={() => setSelectedBusiness(null)} style={{ flex: 1, backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Cancel</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── Matrimonial detail modal ── */}
-        {viewingMatrimonial && (
-          <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.55)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, overflowY: "auto" }}>
-            <div style={{ backgroundColor: "white", borderRadius: 16, width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto", boxShadow: "0 24px 64px rgba(0,0,0,0.22)" }}>
-              <div style={{ backgroundColor: GREEN, padding: "20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: "16px 16px 0 0" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                  <div style={{ width: 52, height: 52, borderRadius: "50%", backgroundColor: GOLD, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {viewingMatrimonial.photoUrl ? (
-                      <div onClick={() => setZoomImage(viewingMatrimonial.photoUrl || null)} style={{ cursor: "pointer", width: "100%", height: "100%" }}>
-                        <img src={viewingMatrimonial.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
-                      </div>
-                    ) : (
-                      <Heart size={24} color={GREEN} />
-                    )}
+                    <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 4 }}>Email Address</div>
+                    <a href={`mailto:${viewingMessage.email}`} style={{ fontSize: 14, color: GREEN, textDecoration: "none" }}>{viewingMessage.email}</a>
                   </div>
                   <div>
-                    <p style={{ color: "white", fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, margin: 0 }}>{viewingMatrimonial.name}</p>
-                    <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 12, margin: 0 }}>Matrimonial Candidate ({viewingMatrimonial.gender}, {viewingMatrimonial.age} Years)</p>
+                    <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 4 }}>Phone Number</div>
+                    {viewingMessage.phone ? <a href={`tel:${viewingMessage.phone}`} style={{ fontSize: 14, color: GREEN, textDecoration: "none" }}>{viewingMessage.phone}</a> : <span style={{ fontSize: 14, color: "#999" }}>N/A</span>}
                   </div>
-                </div>
-                <button onClick={() => setViewingMatrimonial(null)} style={{ background: "none", border: "none", color: "rgba(255,255,255,0.7)", cursor: "pointer" }}><X size={22} /></button>
-              </div>
-
-              <div style={{ padding: "28px 28px" }}>
-                <DetailSection title="Candidate Details" items={[
-                  ["Full Name", viewingMatrimonial.name], ["Gender", viewingMatrimonial.gender],
-                  ["Age", viewingMatrimonial.age], ["City", viewingMatrimonial.city],
-                  ["Education", viewingMatrimonial.education], ["Profession", viewingMatrimonial.profession],
-                ]} />
-
-                <DetailSection title="Proposal and Requirements" items={[
-                  ["Family Background", viewingMatrimonial.familyBackground || "—"],
-                  ["Partner Requirements", viewingMatrimonial.requirements || "—"],
-                  ["Contact No / WhatsApp", viewingMatrimonial.contact],
-                ]} />
-
-                {/* WhatsApp direct-action */}
-                {viewingMatrimonial.contact && (
-                  <div style={{ marginBottom: 24 }}>
-                    <a
-                      href={`https://wa.me/${viewingMatrimonial.contact.replace(/\D/g, "")}`}
-                      target="_blank" rel="noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 8, backgroundColor: "#25D366", color: "white", padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: "none" }}
-                    >
-                      <MessageCircle size={15} /> Contact Candidate via WhatsApp
-                    </a>
-                  </div>
-                )}
-
-                {/* Payment Status Dropdown */}
-                <div style={{ marginBottom: 24, backgroundColor: "#fcf8f0", padding: "16px 20px", borderRadius: 10, border: `1px solid rgba(200,160,74,0.2)` }}>
-                  <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Payment Verification</p>
-                  <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
-                    <div>
-                      <label style={{ display: "block", fontSize: 12, color: "#666", marginBottom: 4 }}>Verify Payment Status</label>
-                      <select
-                        value={viewingMatrimonial.paymentStatus}
-                        onChange={(e) => setMatrimonialPaymentStatus(viewingMatrimonial.id, e.target.value as MatrimonialPaymentStatus)}
-                        style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #ddd", fontSize: 13, fontFamily: "'Poppins', sans-serif" }}
-                      >
-                        <option value="pending">Pending</option>
-                        <option value="received">Received</option>
-                        <option value="verified">Verified</option>
-                        <option value="rejected">Rejected</option>
-                      </select>
-                    </div>
-                    {viewingMatrimonial.paymentProofUrl && (
-                      <div>
-                        <p style={{ fontSize: 12, color: "#666", margin: "0 0 4px 0" }}>Receipt / Transfer Proof</p>
-                        <a onClick={(e) => { e.preventDefault(); setZoomImage(viewingMatrimonial.paymentProofUrl || null); }} href="#" style={{ cursor: "pointer", display: "inline-block" }}>
-                          <img src={viewingMatrimonial.paymentProofUrl} alt="Receipt Proof" style={{ height: 60, borderRadius: 6, border: "1px solid #ddd", display: "block" }} />
-                        </a>
-                      </div>
-                    )}
+                  <div>
+                    <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 4 }}>Date Received</div>
+                    <div style={{ fontSize: 14, color: "#333" }}>{new Date(viewingMessage.createdAt).toLocaleString()}</div>
                   </div>
                 </div>
 
-                {/* Admin note */}
-                {viewingMatrimonial.adminNote && (
-                  <div style={{ marginTop: 20, padding: "12px 16px", backgroundColor: "#fdf2f2", borderRadius: 8, border: "1px solid rgba(185,28,28,0.1)", marginBottom: 20 }}>
-                    <p style={{ color: "#b91c1c", fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Rejection Note</p>
-                    <p style={{ color: "#555", fontSize: 13, margin: 0 }}>{viewingMatrimonial.adminNote}</p>
-                  </div>
-                )}
-
-                {/* Additional Photos */}
-                {viewingMatrimonial.additionalPhotos && viewingMatrimonial.additionalPhotos.length > 0 && (
-                  <div style={{ marginTop: 20, marginBottom: 20 }}>
-                    <p style={{ color: GREEN, fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>Additional Candidate Photos</p>
-                    <div style={{ display: "flex", gap: 12, overflowX: "auto", paddingBottom: 8 }}>
-                      {viewingMatrimonial.additionalPhotos.map((src, i) => (
-                        <a key={i} onClick={(e) => { e.preventDefault(); setZoomImage(src); }} href="#" style={{ cursor: "pointer", flexShrink: 0 }}>
-                          <img src={src} alt="" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 8, border: "1px solid #e5e7eb" }} />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
-                  {viewingMatrimonial.status === "pending" && (
-                    <>
-                      <button onClick={() => { approveMatrimonial(viewingMatrimonial.id); setViewingMatrimonial(null); }} style={{ backgroundColor: "#15803d", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-                        <UserCheck size={14} /> Approve Submission
-                      </button>
-                      <button onClick={() => { setSelectedMatrimonial(viewingMatrimonial); setViewingMatrimonial(null); setMatrimonialRejectReason(""); }} style={{ backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
-                        <UserX size={14} /> Reject Submission
-                      </button>
-                    </>
-                  )}
-                  <button onClick={() => setViewingMatrimonial(null)} style={{ backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "10px 20px", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Close</button>
+                <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 8 }}>Message Content</div>
+                <div dir="auto" style={{ backgroundColor: "#f0f7f3", padding: 20, borderRadius: 8, fontSize: 15, color: "#222", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
+                  {viewingMessage.message}
                 </div>
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* ── Reject matrimonial modal ── */}
-        {selectedMatrimonial && (
-          <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 600, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-            <div style={{ backgroundColor: "white", borderRadius: 14, padding: 32, width: "100%", maxWidth: 460, boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
-              <h3 style={{ color: "#b91c1c", fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Reject Matrimonial Submission</h3>
-              <p style={{ color: "#555", fontSize: 14, marginBottom: 16 }}>Rejecting: <strong>{selectedMatrimonial.name}</strong></p>
-              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Reason for rejection</label>
-              <textarea rows={3} value={matrimonialRejectReason} onChange={(e) => setMatrimonialRejectReason(e.target.value)} placeholder="e.g. Incomplete information, invalid receipt..."
-                style={{ width: "100%", padding: "10px 14px", border: "1px solid rgba(26,77,46,0.2)", borderRadius: 7, fontSize: 14, resize: "vertical", boxSizing: "border-box", fontFamily: "'Lato', sans-serif", marginBottom: 20 }} />
-              <div style={{ display: "flex", gap: 12 }}>
-                <button onClick={() => rejectMatrimonial(selectedMatrimonial.id)} style={{ flex: 1, backgroundColor: "#b91c1c", color: "white", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Confirm Rejection</button>
-                <button onClick={() => setSelectedMatrimonial(null)} style={{ flex: 1, backgroundColor: "#f0f0f0", color: "#444", border: "none", borderRadius: 8, padding: "11px 0", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Cancel</button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ── News form modal ── */}
-        {showNewsForm && (
-          <FormModal title={editingNews ? "Edit Article" : "Add Article"} onClose={() => setShowNewsForm(false)} onSubmit={submitNews} err={newsErr} maxWidth={800} loading={newsLoading}>
-            <FormField label="Headline *" type="text" value={newsForm.title} onChange={(v) => setNewsForm((f) => ({ ...f, title: v }))} placeholder="News headline..." />
-            <FormField label="Date" type="date" value={newsForm.date} onChange={(v) => setNewsForm((f) => ({ ...f, date: v }))} />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <div>
-                <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Category</label>
-                <select value={newsForm.category} onChange={(e) => setNewsForm((f) => ({ ...f, category: e.target.value }))} style={selectStyle}>
-                  {["Announcement", "Education", "Welfare", "Organisation", "Overseas"].map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Status</label>
-                <select value={newsForm.status} onChange={(e) => setNewsForm((f) => ({ ...f, status: e.target.value as ContentStatus }))} style={selectStyle}>
-                  <option value="draft">Draft</option>
-                  <option value="published">Published</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
-            </div>
-            <div style={{ marginTop: 16 }}>
-              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Content *</label>
-              <RichTextEditor value={newsForm.body} onChange={(v) => setNewsForm((f) => ({ ...f, body: v }))} placeholder="Full article content..." />
-            </div>
-            <div style={{ marginTop: 16 }}>
-              <MultiImageUpload
-                label="Article Photos (Optional)"
-                images={newsForm.images || []}
-                onChange={(imgs) => setNewsForm((f) => ({ ...f, images: imgs }))}
-              />
-            </div>
-
-            {/* Live Preview Panel */}
-            <div style={{ marginTop: 24, padding: 20, backgroundColor: "#fdfbf7", border: `1px solid rgba(200, 160, 74, 0.3)`, borderRadius: 10 }}>
-              <p style={{ color: GOLD, fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Live Article Preview</p>
-              <div style={{ backgroundColor: "white", padding: 24, borderRadius: 8, border: "1px solid #eee" }}>
-                <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8 }}>{newsForm.category}</span>
-                <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, marginTop: 10, marginBottom: 8 }}>{newsForm.title || "Untitled Article"}</h2>
-                <p style={{ color: "#888", fontSize: 12, marginBottom: 16 }}>{new Date(newsForm.date).toLocaleDateString()} · Status: <span style={{ textTransform: "capitalize", fontWeight: 600 }}>{newsForm.status}</span></p>
-                <div
-                  style={{ fontSize: 14, color: "#333", lineHeight: 1.7 }}
-                  dangerouslySetInnerHTML={{ __html: newsForm.body || "<em>No content yet. Start typing...</em>" }}
-                />
-                {newsForm.images && newsForm.images.length > 0 && (
-                  <div style={{ display: "flex", gap: 10, marginTop: 16, overflowX: "auto", paddingBottom: 6 }}>
-                    {newsForm.images.map((src, i) => (
-                      <img key={i} src={src} alt="" style={{ height: 80, width: 110, objectFit: "cover", borderRadius: 6, border: "1px solid #ddd" }} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </FormModal>
-        )}
-
-        {/* ── Event form modal ── */}
-        {showEventForm && (
-          <FormModal title={editingEvent ? "Edit Event" : "Add Event"} onClose={() => setShowEventForm(false)} onSubmit={submitEvent} err={eventErr} maxWidth={800} loading={eventLoading}>
-            <FormField label="Event Title *" type="text" value={eventForm.title} onChange={(v) => setEventForm((f) => ({ ...f, title: v }))} placeholder="Event name..." />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <FormField label="Date *" type="date" value={eventForm.date} onChange={(v) => setEventForm((f) => ({ ...f, date: v }))} />
-              <FormField label="Time" type="text" value={eventForm.time || ""} onChange={(v) => setEventForm((f) => ({ ...f, time: v }))} placeholder="e.g. 10:00 AM" />
-            </div>
-            <FormField label="Location *" type="text" value={eventForm.location || ""} onChange={(v) => setEventForm((f) => ({ ...f, location: v }))} placeholder="Venue name, city..." />
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-              <div>
-                <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Category</label>
-                <select value={eventForm.category} onChange={(e) => setEventForm((f) => ({ ...f, category: e.target.value }))} style={selectStyle}>
-                  {["Meeting", "Welfare", "Election", "Education", "Convention"].map((c) => <option key={c}>{c}</option>)}
-                </select>
-              </div>
-              <div>
-                <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Status</label>
-                <select value={eventForm.status} onChange={(e) => setEventForm((f) => ({ ...f, status: e.target.value as ContentStatus }))} style={selectStyle}>
-                  <option value="draft">Draft</option>
-                  <option value="published">Published</option>
-                  <option value="rejected">Rejected</option>
-                </select>
-              </div>
-            </div>
-            <div style={{ marginTop: 16 }}>
-              <label style={{ display: "block", color: GREEN, fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Description</label>
-              <RichTextEditor value={eventForm.desc} onChange={(v) => setEventForm((f) => ({ ...f, desc: v }))} placeholder="Event details..." />
-            </div>
-            <div style={{ marginTop: 16 }}>
-              <MultiImageUpload
-                label="Event Photos (Optional)"
-                images={eventForm.images || []}
-                onChange={(imgs) => setEventForm((f) => ({ ...f, images: imgs }))}
-              />
-            </div>
-
-            {/* Live Preview Panel */}
-            <div style={{ marginTop: 24, padding: 20, backgroundColor: "#fdfbf7", border: `1px solid rgba(200, 160, 74, 0.3)`, borderRadius: 10 }}>
-              <p style={{ color: GOLD, fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", margin: "0 0 12px 0" }}>Live Event Preview</p>
-              <div style={{ backgroundColor: "white", padding: 24, borderRadius: 8, border: "1px solid #eee" }}>
-                <span style={{ backgroundColor: "#f0f7f3", color: GREEN, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 8 }}>{eventForm.category}</span>
-                <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, marginTop: 10, marginBottom: 8 }}>{eventForm.title || "Untitled Event"}</h2>
-                <p style={{ color: "#666", fontSize: 13, marginBottom: 12 }}>
-                  <strong>Date:</strong> {eventForm.date || "—"} | <strong>Time:</strong> {eventForm.time || "—"}<br />
-                  <strong>Location:</strong> {eventForm.location || "—"}
-                </p>
-                <div
-                  style={{ fontSize: 14, color: "#333", lineHeight: 1.7 }}
-                  dangerouslySetInnerHTML={{ __html: eventForm.desc || "<em>No description yet.</em>" }}
-                />
-                {eventForm.images && eventForm.images.length > 0 && (
-                  <div style={{ display: "flex", gap: 10, marginTop: 16, overflowX: "auto", paddingBottom: 6 }}>
-                    {eventForm.images.map((src, i) => (
-                      <img key={i} src={src} alt="" style={{ height: 80, width: 110, objectFit: "cover", borderRadius: 6, border: "1px solid #ddd" }} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </FormModal>
-        )}
-
-        {/* ── New Tabs ── */}
-        {tab === "settings" && <SettingsTab />}
-        {tab === "overseas" && <OverseasTab />}
-        {tab === "media" && <MediaTab />}
-        {tab === "leadership" && <LeadershipTab />}
-        {tab === "analytics" && <AnalyticsTab />}
-        {tab === "admins" && <AdminsTab />}
-
-        {tab === "messages" && (
-          <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-              <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 700, margin: 0 }}>Message Requests</h2>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{ fontSize: 13, color: "#666", fontWeight: 600 }}>Filter by Date:</span>
-                <select
-                  value={messageDateFilter}
-                  onChange={(e) => setMessageDateFilter(e.target.value)}
-                  style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ddd", outline: "none", fontFamily: "'Inter', sans-serif" }}
-                >
-                  <option value="all">All Time</option>
-                  <option value="today">Today</option>
-                  <option value="yesterday">Yesterday</option>
-                  <option value="week">This Week</option>
-                </select>
-              </div>
-            </div>
-
-            {messages.length === 0 && <div style={{ textAlign: "center", padding: "64px 0", color: "#999", fontSize: 15 }}>No messages found.</div>}
-
-            {messages.length > 0 && (
-              <div style={{ backgroundColor: "white", borderRadius: 12, overflow: "hidden", boxShadow: "0 2px 14px rgba(0,0,0,0.05)" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
-                  <thead>
-                    <tr style={{ backgroundColor: "#f9fafb", borderBottom: "1px solid #eee" }}>
-                      <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600 }}>Status</th>
-                      <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600 }}>Sender Info</th>
-                      <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600 }}>Message</th>
-                      <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600 }}>Date</th>
-                      <th style={{ padding: "16px 24px", fontSize: 13, color: "#666", fontWeight: 600, textAlign: "right" }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {messages.map((msg) => (
-                      <tr key={msg.id} style={{ borderBottom: "1px solid #eee", backgroundColor: msg.status === "unread" ? "#fffcfc" : "white" }}>
-                        <td style={{ padding: "16px 24px" }}>
-                          <span style={{ display: "inline-block", fontSize: 10, backgroundColor: msg.type === "contact" ? "#e0f2fe" : "#fef08a", color: msg.type === "contact" ? "#0284c7" : "#a16207", padding: "4px 8px", borderRadius: 12, fontWeight: 700, textTransform: "uppercase", marginBottom: 6 }}>{msg.type.replace("_", " ")}</span>
-                          <br />
-                          <span style={{ display: "inline-block", fontSize: 10, backgroundColor: msg.status === "unread" ? "#fee2e2" : "#d1fae5", color: msg.status === "unread" ? "#b91c1c" : "#047857", padding: "4px 8px", borderRadius: 12, fontWeight: 700 }}>{msg.status.toUpperCase()}</span>
-                        </td>
-                        <td style={{ padding: "16px 24px" }}>
-                          <h4 style={{ margin: "0 0 4px 0", color: GREEN, fontSize: 15 }}>{msg.name}</h4>
-                          <a href={`mailto:${msg.email}`} style={{ color: "#666", fontSize: 13, display: "flex", alignItems: "center", gap: 4, textDecoration: "none" }}><Mail size={12} /> {msg.email}</a>
-                          {msg.phone && <a href={`tel:${msg.phone}`} style={{ color: "#666", fontSize: 13, display: "flex", alignItems: "center", gap: 4, textDecoration: "none", marginTop: 4 }}><Phone size={12} /> {msg.phone}</a>}
-                        </td>
-                        <td style={{ padding: "16px 24px", maxWidth: 200 }}>
-                          <div style={{ fontSize: 13, color: "#444", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                            {msg.message}
-                          </div>
-                        </td>
-                        <td style={{ padding: "16px 24px", fontSize: 13, color: "#666" }}>
-                          {new Date(msg.createdAt).toLocaleDateString()}<br />
-                          <span style={{ fontSize: 11, color: "#aaa" }}>{new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                        </td>
-                        <td style={{ padding: "16px 24px", textAlign: "right" }}>
-                          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap", alignItems: "center" }}>
-                            <button onClick={() => setViewingMessage(msg)} style={actionBtn(GREEN)}><Eye size={14} /> View</button>
-                            {msg.type === "forgot_password" && (
-                              <button onClick={() => { setTab("members"); }} style={actionBtn(GOLD)}>Reset Password</button>
-                            )}
-                            {msg.status === "unread" ? (
-                              <button onClick={() => handleUpdateMessageStatus(msg.id, "resolved")} style={actionBtn("#10b981")}><CheckCircle size={14} /> Resolve</button>
-                            ) : (
-                              <button onClick={() => handleUpdateMessageStatus(msg.id, "unread")} style={actionBtn("#6b7280", true)}><Clock size={14} /> Unread</button>
-                            )}
-                            <button onClick={() => handleDeleteMessage(msg.id)} style={actionBtn("#ef4444")}><Trash2 size={14} /> Delete</button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {messagesTotalPages > 0 && (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 32 }}>
-                <span style={{ fontSize: 13, color: "#666" }}>Page {messagesPage} of {messagesTotalPages}</span>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button disabled={messagesPage === 1} onClick={() => setMessagesPage(p => Math.max(p - 1, 1))} style={actionBtn(GREEN, messagesPage === 1)}><ChevronLeft size={16} /> Prev</button>
-                  <button disabled={(messagesPage >= messagesTotalPages)} onClick={() => setMessagesPage(p => Math.min(p + 1, messagesTotalPages))} style={actionBtn(GREEN, (messagesPage >= messagesTotalPages))}>Next <ChevronRight size={16} /></button>
-                </div>
-              </div>
-            )}
-
-            {viewingMessage && (
-              <div style={{ position: "fixed", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
-                <div style={{ backgroundColor: "white", borderRadius: 12, padding: 32, width: "100%", maxWidth: 600, maxHeight: "90vh", overflowY: "auto", position: "relative", boxShadow: "0 10px 40px rgba(0,0,0,0.2)" }}>
-                  <button onClick={() => setViewingMessage(null)} style={{ position: "absolute", top: 24, right: 24, background: "transparent", border: "none", cursor: "pointer", color: "#666" }}><X size={20} /></button>
-                  <h3 style={{ margin: "0 0 16px 0", color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22 }}>Message Details</h3>
-
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 24, padding: 16, backgroundColor: "#f9fafb", borderRadius: 8 }}>
-                    <div>
-                      <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 4 }}>Sender Name</div>
-                      <div style={{ fontSize: 14, color: "#333", fontWeight: 600 }}>{viewingMessage.name}</div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 4 }}>Email Address</div>
-                      <a href={`mailto:${viewingMessage.email}`} style={{ fontSize: 14, color: GREEN, textDecoration: "none" }}>{viewingMessage.email}</a>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 4 }}>Phone Number</div>
-                      {viewingMessage.phone ? <a href={`tel:${viewingMessage.phone}`} style={{ fontSize: 14, color: GREEN, textDecoration: "none" }}>{viewingMessage.phone}</a> : <span style={{ fontSize: 14, color: "#999" }}>N/A</span>}
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 4 }}>Date Received</div>
-                      <div style={{ fontSize: 14, color: "#333" }}>{new Date(viewingMessage.createdAt).toLocaleString()}</div>
-                    </div>
-                  </div>
-
-                  <div style={{ fontSize: 11, color: "#888", textTransform: "uppercase", fontWeight: 700, marginBottom: 8 }}>Message Content</div>
-                  <div style={{ backgroundColor: "#f0f7f3", padding: 20, borderRadius: 8, fontSize: 15, color: "#222", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>
-                    {viewingMessage.message}
-                  </div>
-
-                  <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 32 }}>
-                    <button onClick={() => { handleDeleteMessage(viewingMessage.id); setViewingMessage(null); }} style={{ padding: "10px 20px", borderRadius: 8, border: "none", background: "#ef4444", color: "white", cursor: "pointer", fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
-                      <Trash2 size={16} /> Delete
+                <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 32 }}>
+                  <button onClick={() => { handleDeleteMessage(viewingMessage.id); setViewingMessage(null); }} style={{ padding: "10px 20px", borderRadius: 8, border: "none", background: "#ef4444", color: "white", cursor: "pointer", fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+                    <Trash2 size={16}/> Delete
+                  </button>
+                  <button onClick={() => setViewingMessage(null)} style={{ padding: "10px 20px", borderRadius: 8, border: "1px solid #ddd", background: "white", color: "#666", cursor: "pointer", fontWeight: 600 }}>Close</button>
+                  {viewingMessage.status === "unread" && (
+                    <button onClick={() => { handleUpdateMessageStatus(viewingMessage.id, "resolved"); setViewingMessage({...viewingMessage, status: "resolved"}); }} style={{ padding: "10px 20px", borderRadius: 8, border: "none", background: "#10b981", color: "white", cursor: "pointer", fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+                      <CheckCircle size={16}/> Mark as Resolved
                     </button>
-                    <button onClick={() => setViewingMessage(null)} style={{ padding: "10px 20px", borderRadius: 8, border: "1px solid #ddd", background: "white", color: "#666", cursor: "pointer", fontWeight: 600 }}>Close</button>
-                    {viewingMessage.status === "unread" && (
-                      <button onClick={() => { handleUpdateMessageStatus(viewingMessage.id, "resolved"); setViewingMessage({ ...viewingMessage, status: "resolved" }); }} style={{ padding: "10px 20px", borderRadius: 8, border: "none", background: "#10b981", color: "white", cursor: "pointer", fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
-                        <CheckCircle size={16} /> Mark as Resolved
-                      </button>
-                    )}
-                  </div>
+                  )}
                 </div>
               </div>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
+      )}
 
 
       </div>
+    </main>
 
-      <style>{`@media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2,1fr) !important; } } @media (max-width: 500px) { .stats-grid { grid-template-columns: 1fr !important; } }`}</style>
-      <ImageModal imageUrl={zoomImage} onClose={() => setZoomImage(null)} />
-    </div>
-  );
+    <style>{`@media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2,1fr) !important; } } @media (max-width: 500px) { .stats-grid { grid-template-columns: 1fr !important; } }`}</style>
+    <ImageModal imageUrl={zoomImage} onClose={() => setZoomImage(null)} />
+  </div>
+);
 }
 
 // ── Shared form modal ──────────────────────────────────────────────────────────
@@ -2390,7 +2430,7 @@ function MediaTab() {
         type: form.type,
         url: url
       }));
-
+      
       if (editingId) {
         await updateMedia(editingId, newItems[0]);
       } else {
@@ -2605,7 +2645,7 @@ function LeadershipTab() {
         <h2 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, margin: 0 }}>
           Leadership and Messages
         </h2>
-
+        
       </div>
       {saved && <div style={{ backgroundColor: "#dcfce7", padding: "12px 16px", borderRadius: 8, marginBottom: 20 }}><p style={{ color: "#15803d", fontSize: 14, margin: 0, fontWeight: 700 }}>✓ Leadership messages saved.</p></div>}
 
@@ -2673,7 +2713,7 @@ function LeadershipTab() {
                 <td style={{ padding: "14px 16px" }}>
                   <div style={{ display: "flex", gap: 5 }}>
                     <button onClick={() => { setEditingId(p.id); setForm(p); setShowForm(true); }} style={actionBtn("#6b7280")} title="Edit"><Edit2 size={12} /></button>
-                    <button onClick={async () => {
+                    <button onClick={async () => { 
                       if (confirm("Delete profile?")) {
                         try {
                           await deleteLeadershipProfile(p.id);
@@ -2681,7 +2721,7 @@ function LeadershipTab() {
                         } catch (e) {
                           console.error(e);
                         }
-                      }
+                      } 
                     }} style={actionBtn("#6b7280", true)} title="Delete"><Trash2 size={12} /></button>
                   </div>
                 </td>
@@ -2778,7 +2818,7 @@ function AnalyticsTab() {
     }
     setLoading(true);
     await logRevenueRecord(manualRevenueForm);
-
+    
     const [revRecords, config] = await Promise.all([
       getRevenueRecords(),
       getProfitSharing()

@@ -6,6 +6,7 @@ import { Plus, Trash2, X, Calendar, MapPin, Clock, Edit2, Eye, EyeOff, CheckCirc
 import { fetchAllContent, createContent, updateContent, deleteContent, EventItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
 import { MultiImageUpload } from "../components/ui/MultiImageUpload";
 import { RichTextEditor } from "../components/ui/RichTextEditor";
+import { LightboxGallery } from "../components/ui/LightboxGallery";
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -49,6 +50,7 @@ export function EventsPage() {
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const limit = 6;
+  const [galleryImages, setGalleryImages] = useState<{images: string[], index: number} | null>(null);
 
   useEffect(() => {
     setPage(1);
@@ -217,7 +219,7 @@ export function EventsPage() {
             const isPast = d < new Date();
             const bg = isPast ? "#888" : (categoryColors[ev.category] ?? GREEN);
             return (
-              <div id={`event-item-${ev.id}`} key={ev.id} style={{ backgroundColor: "white", borderRadius: 12, boxShadow: "0 2px 14px rgba(0,0,0,0.07)", border: `1px solid rgba(26,77,46,0.08)`, overflow: "hidden", opacity: isPast && !isAdmin ? 0.7 : 1 }}>
+              <div id={`event-item-${ev.id}`} key={ev.id} style={{ backgroundColor: "white", borderRadius: 12, boxShadow: "0 2px 14px rgba(0,0,0,0.07)", border: `1px solid rgba(26,77,46,0.08)`, overflow: "hidden" }}>
                 <div style={{ backgroundColor: bg, padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                     <div style={{ backgroundColor: GOLD, borderRadius: 8, padding: "6px 14px", textAlign: "center", flexShrink: 0 }}>
@@ -225,7 +227,7 @@ export function EventsPage() {
                       <div style={{ color: "#1a1a1a", fontSize: 11, fontWeight: 700, textTransform: "uppercase" }}>{d.toLocaleString("default", { month: "short" })}</div>
                     </div>
                     <div>
-                      <p style={{ color: "white", fontSize: 14, fontWeight: 700, margin: 0, lineHeight: 1.3 }}>{ev.title}</p>
+                      <p dir="auto" style={{ color: "white", fontSize: 14, fontWeight: 700, margin: 0, lineHeight: 1.3 }}>{ev.title}</p>
                       <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
                         <span style={{ backgroundColor: "rgba(255,255,255,0.2)", color: "white", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 8 }}>{ev.category}</span>
                         {isAdmin && <StatusBadge status={ev.status} />}
@@ -240,11 +242,16 @@ export function EventsPage() {
                     <span style={{ display: "flex", alignItems: "center", gap: 5 }}><MapPin size={13} color={GOLD} /> {ev.location}</span>
                   </div>
                   {ev.images && ev.images.length > 0 && (
-                    <div style={{ marginBottom: 14, borderRadius: 8, overflow: "hidden", height: 160 }}>
-                      <img src={ev.images[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <div style={{ marginBottom: 14, borderRadius: 8, overflow: "hidden", height: 160, position: "relative", cursor: "pointer" }} onClick={() => setGalleryImages({ images: ev.images!, index: 0 })}>
+                      <img src={ev.images[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      {ev.images.length > 1 && (
+                        <div style={{ position: "absolute", bottom: 8, right: 8, backgroundColor: "rgba(0,0,0,0.6)", color: "white", padding: "4px 8px", borderRadius: 4, fontSize: 12, fontWeight: 700 }}>
+                          +{ev.images.length - 1} Images
+                        </div>
+                      )}
                     </div>
                   )}
-                  {ev.desc && <div style={{ color: "#555", fontSize: 13, lineHeight: 1.8, margin: 0 }} dangerouslySetInnerHTML={{ __html: ev.desc }} />}
+                  {ev.desc && <div dir="auto" style={{ color: "#555", fontSize: 13, lineHeight: 1.8, margin: 0 }} dangerouslySetInnerHTML={{ __html: ev.desc }} />}
                   {isPast && <span style={{ display: "inline-block", marginTop: 10, backgroundColor: "#f5f5f5", color: "#888", fontSize: 11, padding: "3px 10px", borderRadius: 8, fontWeight: 600 }}>Past Event</span>}
 
                   {/* Admin actions */}
@@ -279,6 +286,10 @@ export function EventsPage() {
         )}
       </section>
       <style>{`@media (max-width: 700px) { .events-grid { grid-template-columns: 1fr !important; } }`}</style>
+      
+      {galleryImages && (
+        <LightboxGallery images={galleryImages.images} initialIndex={galleryImages.index} onClose={() => setGalleryImages(null)} />
+      )}
     </div>
   );
 }

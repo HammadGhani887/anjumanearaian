@@ -235,7 +235,7 @@ export function HomePage() {
                 </div>
               </div>
               <div style={{ flex: 1, overflow: "hidden" }}>
-                <div 
+                <div dir="auto"
                   style={{ 
                     color: "#555", 
                     fontFamily: "'Poppins', sans-serif", 
@@ -270,7 +270,7 @@ export function HomePage() {
                 </div>
               </div>
               <div style={{ flex: 1, overflow: "hidden" }}>
-                <div 
+                <div dir="auto"
                   style={{ 
                     color: "#555", 
                     fontFamily: "'Poppins', sans-serif", 
@@ -454,7 +454,7 @@ export function HomePage() {
                   </h4>
 
                   <p dir="auto" style={{ color: "#555", fontFamily: "'Poppins', sans-serif", fontSize: 15, lineHeight: 1.8, marginBottom: 28, whiteSpace: "pre-wrap" }}>
-                    {update.body.length > 250 ? update.body.substring(0, 250) + "..." : update.body}
+                    {stripHtml(update.body).length > 250 ? stripHtml(update.body).substring(0, 250) + "..." : stripHtml(update.body)}
                   </p>
 
                   <div>
@@ -502,7 +502,7 @@ export function HomePage() {
                     />
                   </div>
                   <div style={{ padding: "10px 12px" }}>
-                    <p style={{ color: GREEN, fontFamily: "'Poppins', sans-serif", fontSize: 12, fontWeight: 600, lineHeight: 1.5 }}>
+                    <p dir="auto" style={{ color: GREEN, fontFamily: "'Poppins', sans-serif", fontSize: 12, fontWeight: 600, lineHeight: 1.5 }}>
                       {item.title}
                     </p>
                   </div>
@@ -555,10 +555,10 @@ export function HomePage() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 280px", gap: 36, alignItems: "start", position: "relative", zIndex: 1 }} className="meeting-grid">
                 {/* Text content */}
                 <div>
-                  <h3 style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 12 }}>
+                  <h3 dir="auto" style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 20, fontWeight: 700, marginBottom: 12 }}>
                     {recentMeeting.title}
                   </h3>
-                  <p style={{ color: "#333", fontFamily: "'Poppins', sans-serif", fontSize: 14, lineHeight: 1.95, marginBottom: 16, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                  <p dir="auto" style={{ color: "#333", fontFamily: "'Poppins', sans-serif", fontSize: 14, lineHeight: 1.95, marginBottom: 16, display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                     {stripHtml(recentMeeting.desc)}
                   </p>
                   <ReadMoreBtn to="/events" state={{ expandEventId: recentMeeting.id }} />

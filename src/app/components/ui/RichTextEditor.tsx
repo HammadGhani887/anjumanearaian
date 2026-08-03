@@ -39,8 +39,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
     fontSize: isUrdu ? 18 : 14,
     lineHeight: 1.8,
     outline: "none",
-    textAlign: isUrdu ? "right" : "left",
-    direction: isUrdu ? "rtl" : "ltr",
+    textAlign: "start",
     fontFamily: isUrdu ? "'Amiri', 'Noto Nastaliq Urdu', serif" : "'Poppins', sans-serif"
   };
 
@@ -52,7 +51,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
         <button type="button" onClick={() => execCmd("italic")} style={btnStyle} title="Italic"><Italic size={15} /></button>
         <button type="button" onClick={() => execCmd("backColor", "#fef08a")} style={btnStyle} title="Highlight"><Highlighter size={15} /></button>
         <button type="button" onClick={() => execCmd("insertUnorderedList")} style={btnStyle} title="Bullet List"><List size={15} /></button>
-        <button type="button" onClick={() => setIsUrdu(!isUrdu)} style={{ ...btnStyle, backgroundColor: isUrdu ? GOLD : "transparent", color: isUrdu ? "white" : "#1a4d2e" }} title="Urdu Mode (RTL)"><AlignRight size={15} /> <span style={{ fontSize: 11, fontWeight: 700, marginLeft: 3 }}>Urdu</span></button>
+        <button type="button" onClick={() => setIsUrdu(!isUrdu)} style={{ ...btnStyle, backgroundColor: isUrdu ? GOLD : "transparent", color: isUrdu ? "white" : "#1a4d2e" }} title="Urdu Mode (Larger Font)"><AlignRight size={15} /> <span style={{ fontSize: 11, fontWeight: 700, marginLeft: 3 }}>Urdu</span></button>
       </div>
 
       {/* Editor Area */}
@@ -62,6 +61,7 @@ export function RichTextEditor({ value, onChange, placeholder }: RichTextEditorP
         onInput={handleInput}
         style={editorStyle}
         data-placeholder={placeholder}
+        dir={isUrdu ? "rtl" : "auto"}
       />
     </div>
   );

@@ -5,6 +5,12 @@ import { useAdmin } from "../context/AdminContext";
 import { Plus, Trash2, X, ArrowRight, Edit2, Eye, EyeOff, CheckCircle, XCircle, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { fetchAllContent, createContent, updateContent, deleteContent, NewsItem, statusColors, ContentStatus, paginateData } from "../lib/contentStore";
 import { MultiImageUpload } from "../components/ui/MultiImageUpload";
+import { LightboxGallery } from "../components/ui/LightboxGallery";
+
+const stripHtml = (html: string) => {
+  if (!html) return "";
+  return html.replace(/<\/?[^>]+(>|$)/g, "");
+};
 
 const GREEN = "#1a4d2e";
 const GOLD = "#c8a04a";
@@ -47,6 +53,7 @@ export function NewsPage() {
   const [editing, setEditing] = useState<NewsItem | null>(null);
   const [form, setForm] = useState(blank());
   const [err, setErr] = useState("");
+  const [galleryImages, setGalleryImages] = useState<{images: string[], index: number} | null>(null);
   
   // Pagination states
   const [page, setPage] = useState(1);
@@ -214,12 +221,18 @@ export function NewsPage() {
                   </div>
 
                   <h3 dir="auto" style={{ color: GREEN, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 10, lineHeight: 1.4 }}>{item.title}</h3>
-                  <p dir="auto" style={{ color: "#555", fontSize: 14, lineHeight: 1.85, marginBottom: 16, whiteSpace: "pre-wrap" }}>
-                    {expanded === item.id ? item.body : item.body.slice(0, 250) + (item.body.length > 250 ? "…" : "")}
-                    {item.body.length > 250 && expanded !== item.id && (
-                      <button onClick={() => setExpanded(item.id)} style={{ color: GOLD, fontWeight: 700, background: "none", border: "none", cursor: "pointer", marginLeft: 4 }}>Read More</button>
+                  <div dir="auto" style={{ color: "#555", fontSize: 14, lineHeight: 1.85, marginBottom: 16 }}>
+                    {expanded === item.id ? (
+                      <div dangerouslySetInnerHTML={{ __html: item.body }} />
+                    ) : (
+                      <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                        {stripHtml(item.body).slice(0, 250) + (stripHtml(item.body).length > 250 ? "…" : "")}
+                        {stripHtml(item.body).length > 250 && (
+                          <button onClick={() => setExpanded(item.id)} style={{ color: GOLD, fontWeight: 700, background: "none", border: "none", cursor: "pointer", marginLeft: 4 }}>Read More</button>
+                        )}
+                      </p>
                     )}
-                  </p>
+                  </div>
                   
                   {/* Images Grid */}
                   {item.images && item.images.length > 0 && (
@@ -232,7 +245,7 @@ export function NewsPage() {
                       overflow: "hidden"
                     }}>
                       {item.images.slice(0, expanded === item.id ? item.images.length : 4).map((img, idx) => (
-                        <div key={idx} style={{ position: "relative", paddingTop: item.images!.length === 1 ? "56.25%" : "100%" }}>
+                        <div key={idx} style={{ position: "relative", paddingTop: item.images!.length === 1 ? "56.25%" : "100%", cursor: "pointer" }} onClick={() => setGalleryImages({ images: item.images!, index: idx })}>
                           <img
                             src={img}
                             alt={`${item.title} - image ${idx + 1}`}
@@ -240,7 +253,7 @@ export function NewsPage() {
                           />
                           {idx === 3 && item.images!.length > 4 && expanded !== item.id && (
                             <div 
-                              onClick={() => setExpanded(item.id)}
+                              onClick={(e) => { e.stopPropagation(); setExpanded(item.id); }}
                               style={{ position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: 24, fontWeight: 700, cursor: "pointer" }}
                             >
                               +{item.images!.length - 4}
@@ -346,7 +359,7 @@ export function NewsPage() {
               <h4 style={{ color: GOLD, fontFamily: "'Playfair Display', serif", fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Recent Announcements</h4>
               {news.filter((n) => n.status === "published").slice(0, 5).map((n) => (
                 <div key={n.id} style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: 12, marginBottom: 12, cursor: "pointer" }} onClick={() => setExpanded(n.id)}>
-                  <p style={{ color: "white", fontSize: 13, lineHeight: 1.5, marginBottom: 3 }}>{n.title}</p>
+                  <p dir="auto" style={{ color: "white", fontSize: 13, lineHeight: 1.5, marginBottom: 3 }}>{n.title}</p>
                   <span style={{ color: "rgba(255,255,255,0.5)", fontSize: 11 }}>{new Date(n.date).toLocaleDateString()}</span>
                 </div>
               ))}
@@ -364,6 +377,10 @@ export function NewsPage() {
         </div>
       </section>
       <style>{`@media (max-width: 900px) { .news-layout { grid-template-columns: 1fr !important; } }`}</style>
+      
+      {galleryImages && (
+        <LightboxGallery images={galleryImages.images} initialIndex={galleryImages.index} onClose={() => setGalleryImages(null)} />
+      )}
     </div>
   );
 }
